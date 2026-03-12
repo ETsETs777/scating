@@ -70,19 +70,19 @@ export const MobileMenu = () => {
 
   return (
     <>
-      <Button onClick={toggleMenu} variant='ghost' size='icon' className='md:hidden'>
+      <Button onClick={toggleMenu} variant='ghost' size='icon' className='sm:hidden'>
         {isOpen ? <X className='h-5 w-5' /> : <Menu className='h-5 w-5' />}
       </Button>
       {isOpen && (
         <>
           <div
-            className='fixed inset-0 z-40 bg-black/50 md:hidden'
+            className='fixed inset-0 z-40 bg-black/50 sm:hidden'
             onClick={closeMenu}
             aria-hidden='true'
           />
           <div
             className={cn(
-              "fixed right-0 top-0 z-50 h-full w-64 border-l bg-background p-4 shadow-lg transition-transform md:hidden",
+              "fixed right-0 top-0 z-50 h-full w-64 border-l bg-background p-4 shadow-lg transition-transform sm:hidden",
               isOpen ? "translate-x-0" : "translate-x-full"
             )}
           >

@@ -70,12 +70,12 @@ export const MainLayout = () => {
       {!isAdminRoute && (
         <header className='sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60'>
           <div className='container mx-auto flex h-16 items-center justify-between gap-4 px-4'>
-            <div className='flex items-center gap-6'>
+            <div className='flex flex-shrink-0 items-center gap-4 lg:gap-6'>
               <Link to='/' className='flex items-center gap-2 transition hover:opacity-90'>
                 <span className='text-2xl font-bold text-primary'>myAfisha</span>
               </Link>
               {isAuth && (
-                <nav className='hidden items-center gap-2 md:flex'>
+                <nav className='hidden items-center gap-2 sm:flex'>
                   <Button asChild variant='ghost' className='gap-2'>
                     <Link to={PATHS.PROFILE} className='flex items-center gap-2'>
                       {getAvatarUrl(profileData?.data) ? (
@@ -122,7 +122,7 @@ export const MainLayout = () => {
               )}
             </div>
             {isEventsPage && (
-              <div className='relative hidden flex-1 max-w-md md:block'>
+              <div className='relative hidden min-w-0 flex-1 max-w-md sm:block'>
                 <Search className='absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
                 <Input
                   type='text'
@@ -133,10 +133,10 @@ export const MainLayout = () => {
                 />
               </div>
             )}
-            <div className='flex items-center gap-4'>
+            <div className='flex flex-shrink-0 items-center gap-4'>
               {isAuth ? (
                 <>
-                  <div className='hidden items-center gap-4 md:flex'>
+                  <div className='hidden items-center gap-4 sm:flex'>
                     <LanguageSwitcher />
                     <LogoutButton />
                     <ThemeToggle />
@@ -145,7 +145,7 @@ export const MainLayout = () => {
                 </>
               ) : (
                 <>
-                  <div className='hidden items-center gap-4 md:flex'>
+                  <div className='hidden items-center gap-4 sm:flex'>
                     <LanguageSwitcher />
                     <Button asChild variant='outline'>
                       <Link to={PATHS.SIGNIN}>{t("nav.signIn")}</Link>
