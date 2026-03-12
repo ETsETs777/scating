@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
 
+import "@lib/i18n";
 import { Providers } from "@app/providers";
 
 import "./assets/index.css";

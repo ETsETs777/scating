@@ -1,41 +1,103 @@
 import { useRef, useState } from "react";
-import { Mail, User as UserIcon, Calendar, Shield, Pencil, Camera, Loader2, Phone, Hash, Heart } from "lucide-react";
+import { Link } from "react-router-dom";
+import {
+  BarChart3,
+  Calendar,
+  Camera,
+  ChevronRight,
+  Heart,
+  Hash,
+  Loader2,
+  Mail,
+  Megaphone,
+  Pencil,
+  Phone,
+  Shield,
+  Sparkles,
+  Ticket,
+  User as UserIcon
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@shared/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Badge } from "@shared/ui/badge";
 import { toast } from "@shared/lib/hooks/use-toast";
 import { cn } from "@shared/lib/utils";
 import { LogoutButton } from "@modules/auth";
+import { BecomeAdvertiserDialog } from "@shared/ui/BecomeAdvertiserDialog";
 
 import { useGetProfileQuery } from "../api/hooks/useGetProfileQuery";
+import { getAvatarUrl } from "../types";
 import { EditProfileDialog } from "./_components/EditProfileDialog";
+import { ProfileSkeleton } from "./ProfileSkeleton";
 import { useUploadImageMutation } from "@shared/api/hooks/useUploadImageMutation";
 import { useUpdateProfileMutation } from "../api/hooks/useUpdateProfileMutation";
+import { getImageUrl } from "@shared/lib/imageUrl";
+import { useGetEventsQuery } from "@modules/events/api/hooks/useGetEventsQuery";
+import { getMyAds } from "@modules/ads/api/requests/getAds";
+import { useGetAdvertiserRequestStatusQuery } from "@modules/ads/api/hooks/useAdvertiserRequest";
+import { getAdvertiserRequests } from "@modules/admin/api/requests/getAdvertiserRequests";
+import { getAdminBanners } from "@modules/admin/api/requests/getAdminBanners";
+import { Breadcrumbs } from "@shared/ui/Breadcrumbs";
+import { PATHS } from "@shared/constants";
 
 export const ProfilePage = () => {
+  const { t, i18n } = useTranslation();
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isBecomeAdvertiserOpen, setIsBecomeAdvertiserOpen] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadImageMutation = useUploadImageMutation();
   const updateProfileMutation = useUpdateProfileMutation();
   const { data, isPending, refetch } = useGetProfileQuery({});
+  const userData = data?.data;
+  const userRole = userData?.role?.toLowerCase();
+  const isAdmin = userRole === "администратор" || userRole === "admin";
+  const isAdvertiser = userRole === "рекламодатель" || userRole === "advertiser";
+
+  const { data: myEventsData } = useGetEventsQuery({
+    params: { tab: "my", page: 1, limit: 1 },
+    options: { retry: false }
+  });
+  const { data: pastEventsData } = useGetEventsQuery({
+    params: { tab: "past", page: 1, limit: 1 },
+    options: { retry: false }
+  });
+  const { data: pendingRequestsData } = useQuery({
+    queryKey: ["adminAdvertiserRequests", "pending"],
+    queryFn: () => getAdvertiserRequests("pending"),
+    enabled: isAdmin
+  });
+  const { data: pendingBannersData } = useQuery({
+    queryKey: ["adminBanners", "pending_review"],
+    queryFn: () => getAdminBanners("pending_review"),
+    enabled: isAdmin
+  });
+  const { data: myAdsData } = useQuery({
+    queryKey: ["ads", "my"],
+    queryFn: () => getMyAds(),
+    enabled: isAdvertiser
+  });
+  const { data: advertiserStatusData } = useGetAdvertiserRequestStatusQuery();
+
+  const myEventsCount = (myEventsData?.data as any)?.pagination?.total ?? (myEventsData?.data as any)?.Pagination?.total ?? 0;
+  const pastEventsCount = (pastEventsData?.data as any)?.pagination?.total ?? (pastEventsData?.data as any)?.Pagination?.total ?? 0;
+  const pendingRequestsCount = Array.isArray(pendingRequestsData?.data) ? pendingRequestsData.data.length : 0;
+  const pendingBannersCount = Array.isArray(pendingBannersData?.data) ? pendingBannersData.data.length : 0;
+  const myAds = Array.isArray(myAdsData?.data) ? myAdsData.data : [];
+  const adsBannersCount = myAds.length;
+  const adsActiveCount = myAds.filter((b) => b.status === "active").length;
+  const adsTotalImpressions = myAds.reduce((sum, b) => sum + (b.impressions ?? 0), 0);
+  const adsTotalClicks = myAds.reduce((sum, b) => sum + (b.clicks ?? 0), 0);
+  const hasPendingAdvertiserRequest = advertiserStatusData?.status === "pending";
+  const interestsCount = userData?.interests?.length ?? 0;
 
   if (isPending) {
-    return (
-      <div className='container mx-auto px-4 py-8'>
-        <div className='flex items-center justify-center'>
-          <p className='text-muted-foreground'>Загрузка...</p>
-        </div>
-      </div>
-    );
+    return <ProfileSkeleton />;
   }
-
-  const userData = data?.data;
-  
-  console.log("Profile data:", data);
-  console.log("User data:", userData);
   
   const getFullName = () => {
     if (userData?.fullName) return userData.fullName;
@@ -44,14 +106,16 @@ export const ProfilePage = () => {
     if (firstName && secondName) return `${firstName} ${secondName}`;
     if (firstName) return firstName;
     if (secondName) return secondName;
-    return "Пользователь";
+    return t("profile.role.user");
   };
   const fullName = getFullName();
+  const locale = i18n.language?.slice(0, 2) || "ru";
+  const localeMap: Record<string, string> = { ru: "ru-RU", en: "en-US", de: "de-DE" };
 
   const formatDate = (dateString?: string) => {
-    if (!dateString) return "Не указана";
+    if (!dateString) return t("profile.notSpecified");
     try {
-      return new Date(dateString).toLocaleDateString("ru-RU", {
+      return new Date(dateString).toLocaleDateString(localeMap[locale] || "ru-RU", {
         year: "numeric",
         month: "long",
         day: "numeric"
@@ -62,10 +126,11 @@ export const ProfilePage = () => {
   };
 
   const getRoleLabel = (role?: string) => {
-    if (!role) return "Пользователь";
+    if (!role) return t("profile.role.user");
     const roleLower = role.toLowerCase();
-    if (roleLower === "admin" || roleLower === "админ") return "Администратор";
-    return "Пользователь";
+    if (roleLower === "администратор" || roleLower === "admin" || roleLower === "админ") return t("profile.role.admin");
+    if (roleLower === "рекламодатель" || roleLower === "advertiser") return t("profile.role.advertiser");
+    return t("profile.role.user");
   };
 
   const handleAvatarUpload = async (file: File) => {
@@ -80,15 +145,15 @@ export const ProfilePage = () => {
       });
 
       toast({
-        title: "Аватар обновлен",
-        description: "Изображение профиля успешно загружено"
+        title: t("toast.avatarUpdated"),
+        description: t("toast.avatarUpdatedDesc")
       });
       await refetch();
     } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || "Не удалось загрузить аватар";
+      const errorMessage = error?.response?.data?.message || t("toast.avatarError");
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
-        title: "Ошибка",
+        title: t("common.error"),
         description: errorMessage
       });
     } finally {
@@ -103,8 +168,8 @@ export const ProfilePage = () => {
     if (!file.type.startsWith("image/")) {
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
-        title: "Ошибка",
-        description: "Выберите файл изображения"
+        title: t("common.error"),
+        description: t("toast.selectImage")
       });
       return;
     }
@@ -112,8 +177,8 @@ export const ProfilePage = () => {
     if (file.size > 5 * 1024 * 1024) {
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
-        title: "Ошибка",
-        description: "Размер файла не должен превышать 5 МБ"
+        title: t("common.error"),
+        description: t("toast.fileTooBig")
       });
       return;
     }
@@ -131,52 +196,41 @@ export const ProfilePage = () => {
     fileInputRef.current?.click();
   };
 
-  const currentAvatarUrl = avatarPreview || userData?.image?.fileUrl;
+  const currentAvatarUrl = avatarPreview || getAvatarUrl(userData);
+  const roleLabel = getRoleLabel(userData?.role);
 
   return (
-    <div className='container mx-auto px-4 py-8'>
-      <div className='mx-auto max-w-2xl'>
-        <Card>
-          <CardHeader>
-            <div className='flex items-center justify-between'>
-              <div>
-                <CardTitle className='text-2xl'>Профиль</CardTitle>
-                <CardDescription>Информация о вашем аккаунте</CardDescription>
-              </div>
-              <Button onClick={() => setIsEditDialogOpen(true)} variant='outline' className='gap-2'>
-                <Pencil className='h-4 w-4' />
-                Редактировать
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className='space-y-6'>
+    <div className='min-h-screen'>
+      <div className='bg-gradient-to-b from-primary/10 via-background to-background pb-8 pt-6'>
+        <div className='container mx-auto px-4'>
+          <Breadcrumbs items={[{ label: "Афиша", href: "/" }, { label: t("profile.title") }]} className="mb-2" />
+          <p className='mb-1 text-sm font-medium uppercase tracking-wider text-primary'>{t("profile.title")}</p>
+          <div className='flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between'>
             <div className='flex items-center gap-4'>
-              <div className='relative'>
-                <div
-                  onClick={handleAvatarClick}
-                  className={cn(
-                    "group relative cursor-pointer overflow-hidden rounded-full",
-                    isUploadingAvatar && "opacity-50"
-                  )}
-                >
-                  {currentAvatarUrl ? (
-                    <img
-                      src={currentAvatarUrl}
-                      alt={fullName}
-                      className='h-20 w-20 object-cover transition-opacity group-hover:opacity-80'
-                    />
-                  ) : (
-                    <div className='flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 transition-colors group-hover:bg-primary/20'>
-                      <UserIcon className='h-10 w-10 text-primary' />
-                    </div>
-                  )}
-                  <div className='absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100'>
-                    {isUploadingAvatar ? (
-                      <Loader2 className='h-6 w-6 animate-spin text-white' />
-                    ) : (
-                      <Camera className='h-6 w-6 text-white' />
-                    )}
+              <div
+                onClick={handleAvatarClick}
+                className={cn(
+                  "group relative h-20 w-20 flex-shrink-0 cursor-pointer overflow-hidden rounded-2xl ring-2 ring-primary/20 transition-all hover:ring-primary/50",
+                  isUploadingAvatar && "opacity-50"
+                )}
+              >
+                {currentAvatarUrl ? (
+                  <img
+                    src={getImageUrl(currentAvatarUrl)}
+                    alt={fullName}
+                    className='h-full w-full object-cover transition-opacity group-hover:opacity-90'
+                  />
+                ) : (
+                  <div className='flex h-full w-full items-center justify-center rounded-2xl bg-primary/10 transition-colors group-hover:bg-primary/20'>
+                    <UserIcon className='h-10 w-10 text-primary' />
                   </div>
+                )}
+                <div className='absolute inset-0 flex items-center justify-center rounded-2xl bg-black/50 opacity-0 transition-opacity group-hover:opacity-100'>
+                  {isUploadingAvatar ? (
+                    <Loader2 className='h-6 w-6 animate-spin text-white' />
+                  ) : (
+                    <Camera className='h-6 w-6 text-white' />
+                  )}
                 </div>
                 <input
                   ref={fileInputRef}
@@ -187,17 +241,200 @@ export const ProfilePage = () => {
                 />
               </div>
               <div>
-                <h2 className='text-xl font-semibold'>{fullName}</h2>
-                <p className='text-sm text-muted-foreground'>{userData?.mail || "Email не указан"}</p>
+                <h1 className='text-2xl font-bold sm:text-3xl'>{fullName}</h1>
+                <p className='mt-0.5 text-muted-foreground'>{userData?.mail || t("profile.emailNotSpecified")}</p>
+                <Badge
+                  variant={roleLabel === t("profile.role.admin") ? "default" : roleLabel === t("profile.role.advertiser") ? "secondary" : "outline"}
+                  className='mt-2'
+                >
+                  {roleLabel}
+                </Badge>
               </div>
             </div>
+            <Button onClick={() => setIsEditDialogOpen(true)} variant='outline' className='gap-2 self-start'>
+              <Pencil className='h-4 w-4' />
+              {t("profile.edit")}
+            </Button>
+          </div>
 
-            <div className='space-y-4'>
+          {(myEventsCount > 0 || pastEventsCount > 0 || interestsCount > 0) && (
+            <Card className='mt-6 rounded-xl border-primary/10 bg-primary/5'>
+              <CardHeader className='pb-2'>
+                <CardTitle className='flex items-center gap-2 text-base'>
+                  <BarChart3 className='h-5 w-5 text-primary' />
+                  {t("profile.activity")}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className='flex flex-wrap gap-6'>
+                  <div className='flex items-center gap-2'>
+                    <Ticket className='h-4 w-4 text-primary' />
+                    <span className='text-sm text-muted-foreground'>{t("profile.eventsWithYou")}:</span>
+                    <span className='font-semibold'>{myEventsCount}</span>
+                  </div>
+                  {pastEventsCount > 0 && (
+                    <div className='flex items-center gap-2'>
+                      <Calendar className='h-4 w-4 text-primary' />
+                      <span className='text-sm text-muted-foreground'>{t("profile.pastEvents")}:</span>
+                      <span className='font-semibold'>{pastEventsCount}</span>
+                    </div>
+                  )}
+                  {interestsCount > 0 && (
+                    <div className='flex items-center gap-2'>
+                      <Heart className='h-4 w-4 text-primary' />
+                      <span className='font-semibold'>{t("profile.interestsCount", { count: interestsCount })}</span>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className='mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+            <Link to={PATHS.TICKETS}>
+              <Card className='h-full rounded-xl transition-colors hover:border-primary/40 hover:bg-primary/5'>
+                <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>{t("profile.myTickets")}</CardTitle>
+                  <Ticket className='h-4 w-4 text-primary' />
+                </CardHeader>
+                <CardContent>
+                  <div className='text-2xl font-bold'>{myEventsCount}</div>
+                  <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                    {t("profile.eventsWithYou")}
+                    <ChevronRight className='h-3 w-3' />
+                  </p>
+                  {pastEventsCount > 0 && (
+                    <p className='mt-1 text-xs text-muted-foreground'>
+                      {t("profile.pastEvents")}: {pastEventsCount}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
+            <Link to='/'>
+              <Card className='h-full rounded-xl transition-colors hover:border-primary/40 hover:bg-primary/5'>
+                <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>{t("profile.events")}</CardTitle>
+                  <Calendar className='h-4 w-4 text-primary' />
+                </CardHeader>
+                <CardContent>
+                  <p className='text-sm font-medium'>{t("profile.findEvents")}</p>
+                  <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                    {t("profile.eventsFeed")}
+                    <ChevronRight className='h-3 w-3' />
+                  </p>
+                  {!isAdvertiser && !hasPendingAdvertiserRequest && (
+                    <Button
+                      variant='link'
+                      size='sm'
+                      className='mt-2 h-auto p-0 text-primary'
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setIsBecomeAdvertiserOpen(true);
+                      }}
+                    >
+                      {t("profile.becomeAdvertiser")} →
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            </Link>
+            <Link to='/'>
+              <Card className='h-full rounded-xl transition-colors hover:border-primary/40 hover:bg-primary/5'>
+                <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                  <CardTitle className='text-sm font-medium text-muted-foreground'>{t("profile.promotion")}</CardTitle>
+                  <Sparkles className='h-4 w-4 text-primary' />
+                </CardHeader>
+                <CardContent>
+                  <p className='text-sm font-medium'>{t("profile.promotionDesc")}</p>
+                  <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                    {t("profile.promotionHint")}
+                    <ChevronRight className='h-3 w-3' />
+                  </p>
+                </CardContent>
+              </Card>
+            </Link>
+            {isAdmin && (
+              <Link to={PATHS.ADMIN}>
+                <Card className='h-full rounded-xl border-primary/30 transition-colors hover:border-primary/50 hover:bg-primary/5'>
+                  <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                    <CardTitle className='text-sm font-medium text-muted-foreground'>{t("profile.adminPanel")}</CardTitle>
+                    <div className='flex items-center gap-1'>
+                      {(pendingRequestsCount > 0 || pendingBannersCount > 0) && (
+                        <Badge variant='destructive' className='text-xs'>
+                          {pendingRequestsCount > 0 && t("profile.pendingRequests", { count: pendingRequestsCount })}
+                          {pendingRequestsCount > 0 && pendingBannersCount > 0 && " · "}
+                          {pendingBannersCount > 0 && t("profile.pendingBanners", { count: pendingBannersCount })}
+                        </Badge>
+                      )}
+                      <Shield className='h-4 w-4 text-primary' />
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className='text-sm font-medium'>{t("profile.management")}</p>
+                    <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                      {t("profile.users")}, {t("profile.eventsCount")}
+                      <ChevronRight className='h-3 w-3' />
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            )}
+            {isAdvertiser && (
+              <Link to={PATHS.ADVERTISER}>
+                <Card className='h-full rounded-xl border-primary/30 transition-colors hover:border-primary/50 hover:bg-primary/5'>
+                  <CardHeader className='flex flex-row items-center justify-between pb-2'>
+                    <CardTitle className='text-sm font-medium text-muted-foreground'>{t("profile.ads")}</CardTitle>
+                    <Megaphone className='h-4 w-4 text-primary' />
+                  </CardHeader>
+                  <CardContent>
+                    <p className='text-sm font-medium'>{t("profile.myBanners")}</p>
+                    <p className='flex items-center gap-1 text-xs text-muted-foreground'>
+                      {t("profile.advertiserCabinet")}
+                      <ChevronRight className='h-3 w-3' />
+                    </p>
+                    {(adsBannersCount > 0 || adsTotalImpressions > 0 || adsTotalClicks > 0) && (
+                      <div className='mt-2 flex flex-wrap gap-2 text-xs text-muted-foreground'>
+                        <span>{t("profile.bannersCount", { count: adsBannersCount })}</span>
+                        {adsActiveCount > 0 && (
+                          <Badge variant='secondary' className='text-xs'>
+                            {adsActiveCount} {t("ads.active")}
+                          </Badge>
+                        )}
+                        {adsTotalImpressions > 0 && (
+                          <span>
+                            {adsTotalImpressions.toLocaleString()} {t("profile.impressions")}
+                          </span>
+                        )}
+                        {adsTotalClicks > 0 && (
+                          <span>
+                            {adsTotalClicks.toLocaleString()} {t("profile.clicks")}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className='container mx-auto px-4 -mt-4'>
+      <div className='mx-auto max-w-2xl'>
+        <Card>
+          <CardHeader>
+            <CardTitle className='text-lg'>{t("profile.accountInfo")}</CardTitle>
+          </CardHeader>
+          <CardContent className='space-y-4'>
+            <div className='grid gap-4 sm:grid-cols-2'>
               {(userData?.fullName || (userData?.firstName?.trim() || userData?.secondName?.trim())) && (
                 <div className='flex items-center gap-3'>
                   <UserIcon className='h-5 w-5 text-muted-foreground' />
                   <div>
-                    <p className='text-sm font-medium'>ФИО</p>
+                    <p className='text-sm font-medium'>{t("profile.fullName")}</p>
                     <p className='text-sm text-muted-foreground'>{fullName}</p>
                   </div>
                 </div>
@@ -205,8 +442,8 @@ export const ProfilePage = () => {
               <div className='flex items-center gap-3'>
                 <Mail className='h-5 w-5 text-muted-foreground' />
                 <div>
-                  <p className='text-sm font-medium'>Электронная почта</p>
-                  <p className='text-sm text-muted-foreground'>{userData?.mail || "Не указана"}</p>
+                  <p className='text-sm font-medium'>{t("profile.email")}</p>
+                  <p className='text-sm text-muted-foreground'>{userData?.mail || t("profile.notSpecified")}</p>
                 </div>
               </div>
 
@@ -214,7 +451,7 @@ export const ProfilePage = () => {
                 <div className='flex items-center gap-3'>
                   <Phone className='h-5 w-5 text-muted-foreground' />
                   <div>
-                    <p className='text-sm font-medium'>Телефон</p>
+                    <p className='text-sm font-medium'>{t("profile.phone")}</p>
                     <p className='text-sm text-muted-foreground'>{userData.phone}</p>
                   </div>
                 </div>
@@ -224,35 +461,27 @@ export const ProfilePage = () => {
                 <div className='flex items-center gap-3'>
                   <Hash className='h-5 w-5 text-muted-foreground' />
                   <div>
-                    <p className='text-sm font-medium'>Тег</p>
+                    <p className='text-sm font-medium'>{t("profile.tag")}</p>
                     <p className='text-sm text-muted-foreground'>{userData.tag}</p>
                   </div>
                 </div>
               )}
 
-              <div className='flex items-center gap-3'>
-                <Shield className='h-5 w-5 text-muted-foreground' />
-                <div>
-                  <p className='text-sm font-medium'>Роль</p>
-                  <p className='text-sm text-muted-foreground'>{getRoleLabel(userData?.role)}</p>
-                </div>
-              </div>
-
               {userData?.birthDate && (
                 <div className='flex items-center gap-3'>
                   <Calendar className='h-5 w-5 text-muted-foreground' />
                   <div>
-                    <p className='text-sm font-medium'>Дата рождения</p>
+                    <p className='text-sm font-medium'>{t("profile.birthDate")}</p>
                     <p className='text-sm text-muted-foreground'>{formatDate(userData.birthDate)}</p>
                   </div>
                 </div>
               )}
 
               {userData?.interests && userData.interests.length > 0 && (
-                <div className='flex items-start gap-3'>
-                  <Heart className='mt-0.5 h-5 w-5 text-muted-foreground' />
+                <div className='flex items-start gap-3 sm:col-span-2'>
+                  <Heart className='mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground' />
                   <div className='flex-1'>
-                    <p className='text-sm font-medium mb-2'>Интересы</p>
+                    <p className='mb-2 text-sm font-medium'>{t("profile.interests")}</p>
                     <div className='flex flex-wrap gap-2'>
                       {userData.interests.map((interest) => (
                         <Badge key={interest.id} variant='secondary'>
@@ -271,6 +500,7 @@ export const ProfilePage = () => {
           </CardContent>
         </Card>
       </div>
+      </div>
       {userData && (
         <EditProfileDialog
           open={isEditDialogOpen}
@@ -279,6 +509,7 @@ export const ProfilePage = () => {
           onSuccess={() => refetch()}
         />
       )}
+      <BecomeAdvertiserDialog open={isBecomeAdvertiserOpen} onOpenChange={setIsBecomeAdvertiserOpen} />
     </div>
   );
 };

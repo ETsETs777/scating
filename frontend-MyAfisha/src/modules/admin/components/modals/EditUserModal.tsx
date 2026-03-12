@@ -58,17 +58,18 @@ export const EditUserModal = ({
           </div>
           <div className='flex flex-col'>
             <Label className='mb-1.5'>Роль</Label>
-            <Input
-              component='select'
+            <select
               value={formData.role}
               onChange={(e) => onFormChange({ 
                 ...formData, 
-                role: e.target.value as "Пользователь" | "Администратор" 
+                role: e.target.value 
               })}
+              className='flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             >
               <option value='Пользователь'>Пользователь</option>
               <option value='Администратор'>Администратор</option>
-            </Input>
+              <option value='Рекламодатель'>Рекламодатель</option>
+            </select>
           </div>
           <div className='mt-5 flex justify-end gap-2.5'>
             <Button variant='outline' type='button' onClick={onClose} disabled={isLoading}>

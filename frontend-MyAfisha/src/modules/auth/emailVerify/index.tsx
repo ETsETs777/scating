@@ -4,13 +4,14 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
-import { AUTH_KEY, PATHS, TOKEN_KEY } from "@shared/constants";
+import { PATHS } from "@shared/constants";
 import { toast } from "@shared/lib/hooks/use-toast";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@shared/ui/form";
 import { Input } from "@shared/ui/input";
 
+import { useAuth } from "../context/AuthContext";
 import { usePostVerifyEmailMutation } from "./api/usePostVerifyEmail";
 import { usePostResendCodeMutation } from "./api/usePostResendCode";
 
@@ -23,6 +24,7 @@ const RESEND_TIMER_KEY = "email_verify_resend_timer";
 export const EmailVerifyPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { setAuth } = useAuth();
   const email = location.state?.email || "";
 
   const getInitialTimer = () => {
@@ -64,16 +66,28 @@ export const EmailVerifyPage = () => {
   const verifyMutation = usePostVerifyEmailMutation({
     options: {
       onSuccess: (data: any) => {
-        const token = data?.data?.token;
-        if (token) {
-          localStorage.setItem(TOKEN_KEY, token);
-          localStorage.setItem(AUTH_KEY, "true");
+        const res = data?.data;
+        const token = res?.token;
+        const user = res?.user;
+        if (token && user) {
+          setAuth(token, {
+            id: user.id ?? "",
+            fullName: user.fullName ?? "",
+            email: user.email ?? "",
+            role: user.role ?? "user"
+          });
+          toast({
+            title: "Почта подтверждена",
+            description: "Регистрация завершена успешно"
+          });
+          navigate("/");
+        } else {
+          toast({
+            title: "Почта подтверждена",
+            description: "Регистрация завершена. Вы можете войти в систему"
+          });
+          navigate(PATHS.SIGNIN);
         }
-        toast({
-          title: "Почта подтверждена",
-          description: "Регистрация завершена успешно. Вы можете войти в систему"
-        });
-        navigate(PATHS.SIGNIN);
       },
       onError(error: any) {
         if (error?.response?.data?.message) {

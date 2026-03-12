@@ -1,20 +1,25 @@
 import { useEffect } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 
-import { AUTH_KEY, PATHS } from "@shared/constants";
+import { useAuth } from "./context/AuthContext";
+import { PATHS } from "@shared/constants";
 
 export const AuthLayout = () => {
-  const isAuth = localStorage.getItem(AUTH_KEY) === "true";
+  const { isAuth, isLoading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (isAuth) {
+    if (!isLoading && isAuth) {
       navigate(PATHS.PROFILE, { replace: true });
     }
-  }, [isAuth, navigate]);
+  }, [isAuth, isLoading, navigate]);
 
-  if (isAuth) {
-    return null;
+  if (isLoading || isAuth) {
+    return isLoading ? (
+      <div className="flex min-h-svh items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    ) : null;
   }
 
   return (

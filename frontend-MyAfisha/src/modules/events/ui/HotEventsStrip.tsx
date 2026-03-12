@@ -3,6 +3,7 @@ import type { HotEventResponse } from "@modules/events/api/requests/getHotEvents
 import { Flame, Users, Clock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { getImageUrl } from "@shared/lib/imageUrl";
 
@@ -27,7 +28,7 @@ const useCountdown = (targetIso: string) => {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-const HotCard = ({ ev }: { ev: HotEventResponse }) => {
+const HotCard = ({ ev, t }: { ev: HotEventResponse; t: (key: string) => string }) => {
   const navigate = useNavigate();
   const countdown = useCountdown(ev.startDate as unknown as string);
   const fillColor =
@@ -53,7 +54,7 @@ const HotCard = ({ ev }: { ev: HotEventResponse }) => {
         {/* 🔥 Бейдж */}
         <div className='absolute left-3 top-3 flex items-center gap-1 rounded-full bg-orange-500 px-2 py-0.5 text-xs font-bold text-white shadow'>
           <Flame className='h-3 w-3' />
-          Горит
+          {t("hotStrip.hot")}
         </div>
 
         {/* Обратный отсчёт */}
@@ -91,6 +92,7 @@ const HotCard = ({ ev }: { ev: HotEventResponse }) => {
 };
 
 export const HotEventsStrip = () => {
+  const { t } = useTranslation();
   const { data, isLoading } = useGetHotEventsQuery();
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -112,8 +114,8 @@ export const HotEventsStrip = () => {
     <section className='space-y-3'>
       <div className='flex items-center gap-2'>
         <Flame className='h-5 w-5 text-orange-500 animate-pulse' />
-        <h2 className='text-lg font-bold'>Горящие события</h2>
-        <span className='text-xs text-muted-foreground'>— заканчиваются места!</span>
+        <h2 className='text-lg font-bold'>{t("hotStrip.title")}</h2>
+        <span className='text-xs text-muted-foreground'>{t("hotStrip.subtitle")}</span>
       </div>
 
       <div
@@ -122,7 +124,7 @@ export const HotEventsStrip = () => {
         style={{ scrollbarWidth: "none" }}
       >
         {events.map((ev) => (
-          <HotCard key={ev.id} ev={ev} />
+          <HotCard key={ev.id} ev={ev} t={t} />
         ))}
       </div>
     </section>

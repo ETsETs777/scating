@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@app": path.resolve(__dirname, "./src/app"),
+      "@lib": path.resolve(__dirname, "./src/lib"),
       "@modules": path.resolve(__dirname, "./src/modules"),
       "@shared": path.resolve(__dirname, "./src/shared")
     }

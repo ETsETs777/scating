@@ -289,6 +289,7 @@ export const UsersTab = () => {
             <option value=''>Все</option>
             <option value='Администратор'>Администратор</option>
             <option value='Пользователь'>Пользователь</option>
+            <option value='Рекламодатель'>Рекламодатель</option>
           </Input>
         </div>
         <div className='flex flex-col'>

@@ -1,13 +1,16 @@
 import { useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 
-import { AUTH_KEY, PATHS, TOKEN_KEY } from "@shared/constants";
+import { PATHS } from "@shared/constants";
 import { toast } from "@shared/lib/hooks/use-toast";
 import { Card, CardContent } from "@shared/ui/card";
+
+import { useAuth } from "../context/AuthContext";
 
 export const OAuthCallbackPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { setAuth, refresh } = useAuth();
 
   const token = searchParams.get("token");
   const provider = searchParams.get("provider") as "yandex" | "vk" | null;
@@ -25,22 +28,44 @@ export const OAuthCallbackPage = () => {
     }
 
     if (token) {
-      localStorage.setItem(TOKEN_KEY, token);
-      localStorage.setItem(AUTH_KEY, "true");
+      // Токен в URL (обратная совместимость)
+      setAuth(token, { id: "pending", fullName: "", email: "", role: "user" });
       toast({
         title: "Успешная авторизация",
         description: `Вы успешно вошли через ${provider === "yandex" ? "Яндекс" : provider === "vk" ? "ВКонтакте" : "социальную сеть"}`
       });
       navigate("/");
-    } else {
-      toast({
-        className: "bg-red-800 text-white hover:bg-red-700",
-        title: "Ошибка",
-        description: "Отсутствует токен авторизации"
-      });
-      navigate(PATHS.SIGNIN);
+      return;
     }
-  }, [token, provider, error, navigate]);
+
+    if (provider === "yandex") {
+      // Новый flow: cookie установлен, вызываем refresh
+      refresh().then((ok) => {
+        if (ok) {
+          toast({
+            title: "Успешная авторизация",
+            description: "Вы успешно вошли через Яндекс"
+          });
+          navigate("/");
+        } else {
+          toast({
+            className: "bg-red-800 text-white hover:bg-red-700",
+            title: "Ошибка",
+            description: "Не удалось завершить авторизацию"
+          });
+          navigate(PATHS.SIGNIN);
+        }
+      });
+      return;
+    }
+
+    toast({
+      className: "bg-red-800 text-white hover:bg-red-700",
+      title: "Ошибка",
+      description: "Отсутствует токен авторизации"
+    });
+    navigate(PATHS.SIGNIN);
+  }, [token, provider, error, navigate, setAuth, refresh]);
 
   return (
     <div className='flex min-h-svh items-center justify-center'>

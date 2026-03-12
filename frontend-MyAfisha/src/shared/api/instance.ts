@@ -1,53 +1,130 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
 
-import { TOKEN_KEY, PATHS, AUTH_KEY } from "@shared/constants";
+import { authStore } from "@shared/lib/authStore";
+import { sessionExpiredStore } from "@shared/lib/sessionExpiredStore";
+import { toast } from "@shared/lib/hooks/use-toast";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_BASE_API_URL || import.meta.env.BASE_API_URL || "http://localhost:8081/api",
   withCredentials: true
 });
 
+let isRefreshing = false;
+let refreshSubscribers: Array<(token: string) => void> = [];
+
+const onRefreshed = (token: string) => {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+};
+
+const addRefreshSubscriber = (cb: (token: string) => void) => {
+  refreshSubscribers.push(cb);
+};
+
 api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem(TOKEN_KEY);
+  (config: InternalAxiosRequestConfig) => {
+    const token = authStore.getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error?.response?.status === 401) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(AUTH_KEY);
-      if (window.location.pathname !== PATHS.SIGNIN) {
-        window.location.href = PATHS.SIGNIN;
+  async (error) => {
+    const originalRequest = error?.config;
+
+    if (error?.response?.status === 401 && !originalRequest?._retry) {
+      if (originalRequest?.url?.includes("/auth/refresh")) {
+        authStore.clear();
+        sessionExpiredStore.setExpired();
+        return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        return new Promise((resolve) => {
+          addRefreshSubscriber((token: string) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(api(originalRequest));
+          });
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const res = await api.post("auth/refresh", {}, { withCredentials: true });
+        const token = (res.data as { token?: string })?.token;
+        if (token) {
+          authStore.setToken(token);
+          onRefreshed(token);
+          originalRequest.headers.Authorization = `Bearer ${token}`;
+          return api(originalRequest);
+        }
+      } catch (refreshError) {
+        authStore.clear();
+        onRefreshed("");
+        sessionExpiredStore.setExpired();
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
       }
     }
 
-    if (error?.response?.status === 403) {
-      const errorMessage = error?.response?.data?.message || "Доступ запрещен";
-      console.error("403 Forbidden:", errorMessage);
+    const status = error?.response?.status;
+    const data = error?.response?.data as { error?: string; message?: string } | undefined;
+    const errorMessage = data?.error || data?.message;
+    const url = (originalRequest?.url ?? error?.config?.url ?? "") as string;
+
+    // Не показывать toast для опциональных эндпоинтов при 404 — backend может не отвечать или не иметь маршрутов
+    const skipToast404 =
+      status === 404 &&
+      (url === "ads" ||
+        url.startsWith("ads?") ||
+        url.includes("advertiser/request/status") ||
+        url.includes("auth/refresh") ||
+        url.includes("/api/ads") ||
+        url.includes("/api/advertiser/request/status") ||
+        url.includes("/api/auth/refresh"));
+
+    if (skipToast404) {
+      return Promise.reject(error);
     }
 
-    if (error?.response?.status === 404) {
-      const errorMessage = error?.response?.data?.message || "Ресурс не найден";
-      console.error("404 Not Found:", errorMessage);
-    }
-
-    if (error?.response?.status >= 500) {
-      const errorMessage = error?.response?.data?.message || "Ошибка сервера";
-      console.error("Server Error:", errorMessage);
-    }
-
-    if (!error?.response) {
-      console.error("Network Error:", error.message || "Проверьте подключение к интернету");
+    if (status === 403) {
+      toast({
+        title: "Доступ запрещён",
+        description: errorMessage || "Недостаточно прав для выполнения действия",
+        variant: "destructive"
+      });
+    } else if (status === 404) {
+      toast({
+        title: "Не найдено",
+        description: errorMessage || "Запрашиваемый ресурс не найден",
+        variant: "destructive"
+      });
+    } else if (status && status >= 500) {
+      toast({
+        title: "Ошибка сервера",
+        description: errorMessage || "Попробуйте позже",
+        variant: "destructive"
+      });
+    } else if (status && status >= 400) {
+      toast({
+        title: "Ошибка",
+        description: errorMessage || "Произошла ошибка при выполнении запроса",
+        variant: "destructive"
+      });
+    } else if (!error?.response) {
+      toast({
+        title: "Ошибка сети",
+        description: error?.message || "Проверьте подключение к интернету",
+        variant: "destructive"
+      });
     }
 
     return Promise.reject(error);

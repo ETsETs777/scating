@@ -1,4 +1,5 @@
 import AdminPage from "@modules/admin/AdminPage";
+import { AdvertiserPage } from "@modules/ads/AdvertiserPage";
 import {
   AuthLayout,
   EmailVerifyPage,
@@ -11,10 +12,14 @@ import {
 import { EventDetailsPage } from "@modules/events/EventDetailsPage";
 import { TicketsPage } from "@modules/events/TicketsPage";
 import { ProfilePage } from "@modules/user/profile";
+import { UserProfilePage } from "@modules/user/profile/UserProfilePage";
+import { MessagesPage } from "@modules/messages/ui/MessagesPage";
 import { createBrowserRouter } from "react-router-dom";
 
 import { PATHS } from "@shared/constants";
 
+import { AdminRoute } from "./AdminRoute";
+import { AdvertiserRoute } from "./AdvertiserRoute";
 import { MainLayout } from "./MainLayout";
 import { NotFoundPage } from "./NotFoundPage";
 import { PrivateRoute } from "./PrivateRoute";
@@ -24,7 +29,8 @@ import { TermsPage } from "./pages/TermsPage";
 import { PrivacyPage } from "./pages/PrivacyPage";
 import { ContactsPage } from "./pages/ContactsPage";
 
-export const routes = createBrowserRouter([
+export const routes = createBrowserRouter(
+  [
   {
     element: <AuthLayout />,
     children: [
@@ -66,6 +72,10 @@ export const routes = createBrowserRouter([
         element: <EventDetailsPage />
       },
       {
+        path: "/profile/:id",
+        element: <UserProfilePage />
+      },
+      {
         element: <PrivateRoute />,
         children: [
           {
@@ -73,12 +83,20 @@ export const routes = createBrowserRouter([
             element: <ProfilePage />
           },
           {
+            path: PATHS.MESSAGES,
+            element: <MessagesPage />
+          },
+          {
             path: PATHS.TICKETS,
             element: <TicketsPage />
           },
           {
-            path: PATHS.ADMIN,
-            element: <AdminPage />
+            element: <AdminRoute />,
+            children: [{ path: PATHS.ADMIN, element: <AdminPage /> }]
+          },
+          {
+            element: <AdvertiserRoute />,
+            children: [{ path: PATHS.ADVERTISER, element: <AdvertiserPage /> }]
           }
         ]
       },
@@ -104,4 +122,6 @@ export const routes = createBrowserRouter([
       }
     ]
   }
-]);
+  ],
+  { future: { v7_startTransition: true } }
+);

@@ -17,6 +17,7 @@
     "baseUrl": ".",
     "paths": {
       "@app/*": ["./src/app/*"],
+      "@lib/*": ["./src/lib/*"],
       "@modules/*": ["src/modules/*"],
       "@shared/*": ["./src/shared/*"]
     },

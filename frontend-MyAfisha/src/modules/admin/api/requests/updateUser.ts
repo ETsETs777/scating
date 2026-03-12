@@ -2,7 +2,7 @@ import { api } from "@shared/api/instance";
 
 export interface UpdateUserParams {
   fullName?: string;
-  role?: "Пользователь" | "Администратор";
+  role?: "Пользователь" | "Администратор" | "Рекламодатель";
   status?: "Активен" | "Удален";
 }
 

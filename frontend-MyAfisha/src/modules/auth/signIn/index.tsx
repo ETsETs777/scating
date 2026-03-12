@@ -1,10 +1,11 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { z } from "zod";
 
-import { AUTH_KEY, PATHS, TOKEN_KEY } from "@shared/constants";
+import { PATHS } from "@shared/constants";
 import { toast } from "@shared/lib/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 
+import { useAuth } from "../context/AuthContext";
 import { EmailForm } from "./_components/EmailForm";
 import { OAuthButtons } from "./_components/OAuthButtons";
 import { usePostLoginMutation } from "./api/usePostLoginMutation";
@@ -13,14 +14,21 @@ import type { signInMailSchema } from "./lib/signInMailSchema";
 export const SignInPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { setAuth } = useAuth();
 
   const { mutateAsync, isPending } = usePostLoginMutation({
     options: {
       onSuccess: (data) => {
-        const token = data?.data?.token || data?.data?.data?.token || data?.token;
-        if (token) {
-          localStorage.setItem(TOKEN_KEY, token);
-          localStorage.setItem(AUTH_KEY, "true");
+        const res = data?.data as { token?: string; user?: { id: string; fullName: string; email: string; role: string } };
+        const token = res?.token ?? (data?.data as any)?.token;
+        const user = res?.user ?? (data?.data as any)?.user;
+        if (token && user) {
+          setAuth(token, {
+            id: user.id,
+            fullName: user.fullName ?? "",
+            email: user.email ?? "",
+            role: user.role ?? ""
+          });
           navigate(location.state?.pathname || "/");
         } else {
           toast({

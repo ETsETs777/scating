@@ -28,8 +28,13 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.75rem;
+    --star-color: 24 10% 25%;
+    --star-color-dim: 24 10% 45%;
   }
   .dark {
+    color-scheme: dark;
+    --star-color: 40 15% 90%;
+    --star-color-dim: 40 10% 70%;
     --background: 24 10% 8%;
     --foreground: 40 15% 95%;
     --card: 24 10% 12%;
@@ -56,6 +61,36 @@
     --chart-5: 340 75% 55%;
   }
 }
+@layer base {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+}
+
+@keyframes stars-bg-twinkle {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.stars-bg {
+  display: none;
+}
+.dark .stars-bg {
+  display: block;
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border;

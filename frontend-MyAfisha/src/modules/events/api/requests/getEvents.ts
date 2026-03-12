@@ -9,8 +9,10 @@ export interface GetEventsParams {
   tags?: string[];
   dateFrom?: string;
   dateTo?: string;
-  sortBy?: "startDate" | "createdAt" | "participantsCount";
+  sortBy?: "startDate" | "createdAt" | "participantsCount" | "distance";
   sortOrder?: "ASC" | "DESC";
+  latitude?: number;
+  longitude?: number;
 }
 
 export interface EventCategory {
@@ -73,7 +75,9 @@ export const getEvents = async ({ params, config }: GetEventsConfig) => {
   if (params?.dateTo) queryParams.dateTo = params.dateTo;
   if (params?.sortBy) queryParams.sortBy = params.sortBy;
   if (params?.sortOrder) queryParams.sortOrder = params.sortOrder;
-  
+  if (params?.latitude != null) queryParams.latitude = params.latitude;
+  if (params?.longitude != null) queryParams.longitude = params.longitude;
+
   if (params?.categoryIDs && params.categoryIDs.length > 0) {
     params.categoryIDs.forEach((id) => {
       queryParams[`categoryIDs`] = id;

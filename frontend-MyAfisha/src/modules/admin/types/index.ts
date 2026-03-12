@@ -1,4 +1,4 @@
-export type AdminTab = "users" | "events" | "categories";
+export type AdminTab = "users" | "events" | "categories" | "requests" | "banners";
 export type UserRole = "Пользователь" | "Администратор";
 export type UserStatus = "Активен" | "Удален";
 export type EventStatus = "Активное" | "Прошедшее" | "Отклоненное";

@@ -1,0 +1,73 @@
+Failed to load resource: the server responded with a status of 404 (Not Found)
+:8081/api/ads:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+:8081/api/advertiser/request/status:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+EventsMap.tsx:47 Yandex Maps API key is not set. Please set YANDEX_API_KEY in .env file
+(anonymous) @ EventsMap.tsx:47
+:8081/api/ads:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+:8081/api/advertiser/request/status:1  Failed to load resource: the server responded with a status of 404 (Not Found)
+advertiserRequest.ts:17  GET http://localhost:8081/api/advertiser/request/status 404 (Not Found)
+dispatchXhrRequest @ axios.js?v=55c37875:1696
+xhr @ axios.js?v=55c37875:1573
+dispatchRequest @ axios.js?v=55c37875:2107
+Promise.then
+_request @ axios.js?v=55c37875:2310
+request @ axios.js?v=55c37875:2219
+Axios.<computed> @ axios.js?v=55c37875:2346
+wrap @ axios.js?v=55c37875:8
+getAdvertiserRequestStatus @ advertiserRequest.ts:17
+queryFn @ useAdvertiserRequest.ts:12
+fetchFn @ @tanstack_react-query.js?v=55c37875:1101
+run @ @tanstack_react-query.js?v=55c37875:800
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825
+getAds.ts:16  GET http://localhost:8081/api/ads 404 (Not Found)
+dispatchXhrRequest @ axios.js?v=55c37875:1696
+xhr @ axios.js?v=55c37875:1573
+dispatchRequest @ axios.js?v=55c37875:2107
+Promise.then
+_request @ axios.js?v=55c37875:2310
+request @ axios.js?v=55c37875:2219
+Axios.<computed> @ axios.js?v=55c37875:2346
+wrap @ axios.js?v=55c37875:8
+getAds @ getAds.ts:16
+queryFn @ useGetAdsQuery.ts:7
+fetchFn @ @tanstack_react-query.js?v=55c37875:1101
+run @ @tanstack_react-query.js?v=55c37875:800
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825
+advertiserRequest.ts:17  GET http://localhost:8081/api/advertiser/request/status 404 (Not Found)
+dispatchXhrRequest @ axios.js?v=55c37875:1696
+xhr @ axios.js?v=55c37875:1573
+dispatchRequest @ axios.js?v=55c37875:2107
+Promise.then
+_request @ axios.js?v=55c37875:2310
+request @ axios.js?v=55c37875:2219
+Axios.<computed> @ axios.js?v=55c37875:2346
+wrap @ axios.js?v=55c37875:8
+getAdvertiserRequestStatus @ advertiserRequest.ts:17
+queryFn @ useAdvertiserRequest.ts:12
+fetchFn @ @tanstack_react-query.js?v=55c37875:1101
+run @ @tanstack_react-query.js?v=55c37875:800
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=55c37875:821
+Promise.catch
+run @ @tanstack_react-query.js?v=55c37875:804
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825
+getAds.ts:16  GET http://localhost:8081/api/ads 404 (Not Found)
+dispatchXhrRequest @ axios.js?v=55c37875:1696
+xhr @ axios.js?v=55c37875:1573
+dispatchRequest @ axios.js?v=55c37875:2107
+Promise.then
+_request @ axios.js?v=55c37875:2310
+request @ axios.js?v=55c37875:2219
+Axios.<computed> @ axios.js?v=55c37875:2346
+wrap @ axios.js?v=55c37875:8
+getAds @ getAds.ts:16
+queryFn @ useGetAdsQuery.ts:7
+fetchFn @ @tanstack_react-query.js?v=55c37875:1101
+run @ @tanstack_react-query.js?v=55c37875:800
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825
+Promise.then
+(anonymous) @ @tanstack_react-query.js?v=55c37875:821
+Promise.catch
+run @ @tanstack_react-query.js?v=55c37875:804
+(anonymous) @ @tanstack_react-query.js?v=55c37875:825

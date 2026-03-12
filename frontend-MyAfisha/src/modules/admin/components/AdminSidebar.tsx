@@ -11,6 +11,8 @@ export const AdminSidebar = ({ activeTab, setActiveTab }: AdminSidebarProps) => 
   const tabs = [
     { key: "users", label: "Пользователи" },
     { key: "events", label: "События" },
+    { key: "requests", label: "Заявки рекламодателей" },
+    { key: "banners", label: "Модерация баннеров" },
   ] as const;
 
   return (

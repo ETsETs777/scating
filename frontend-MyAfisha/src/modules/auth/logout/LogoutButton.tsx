@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-import { AUTH_KEY, PATHS, TOKEN_KEY } from "@shared/constants";
+import { PATHS } from "@shared/constants";
 import { Button } from "@shared/ui/button";
 import {
   Dialog,
@@ -13,17 +14,19 @@ import {
   DialogTitle
 } from "@shared/ui/dialog";
 
+import { useAuth } from "../context/AuthContext";
 import { usePostLogoutMutation } from "./api/usePostLogout";
 
 export const LogoutButton = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
+  const { logout } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const { mutate } = usePostLogoutMutation({
     options: {
       onSuccess: () => {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(AUTH_KEY);
+        logout();
         navigate(PATHS.SIGNIN);
       }
     }
@@ -42,23 +45,23 @@ export const LogoutButton = () => {
         className='gap-2 hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400'
       >
         <LogOut className='h-4 w-4' />
-        Выйти
+        {t("auth.logout")}
       </Button>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Подтверждение выхода</DialogTitle>
+            <DialogTitle>{t("auth.logoutConfirm")}</DialogTitle>
             <DialogDescription>
-              Вы уверены, что хотите выйти из аккаунта? Вам потребуется войти снова для доступа к системе.
+              {t("auth.logoutConfirmText")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant='outline' onClick={() => setIsDialogOpen(false)}>
-              Отмена
+              {t("common.cancel")}
             </Button>
             <Button variant='destructive' onClick={handleLogout}>
-              Выйти
+              {t("auth.logout")}
             </Button>
           </DialogFooter>
         </DialogContent>

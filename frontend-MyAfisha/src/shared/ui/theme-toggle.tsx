@@ -7,7 +7,7 @@ export const ThemeToggle = () => {
   const { theme, toggleTheme } = useTheme();
 
   return (
-    <Button onClick={toggleTheme} variant='ghost' size='icon'>
+    <Button onClick={(e) => toggleTheme(e)} variant='ghost' size='icon'>
       {theme === "light" ? <Moon className='h-4 w-4' /> : <Sun className='h-4 w-4' />}
     </Button>
   );

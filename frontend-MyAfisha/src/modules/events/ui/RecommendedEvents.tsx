@@ -3,6 +3,7 @@ import type { RecommendedEventResponse } from "@modules/events/api/requests/getR
 import { Sparkles, CalendarRange, Star } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { getImageUrl } from "@shared/lib/imageUrl";
 import { cn } from "@shared/lib/utils";
@@ -19,7 +20,7 @@ const formatDate = (d: string) =>
     month: "short"
   });
 
-const RecommendCard = ({ ev }: { ev: RecommendedEventResponse }) => {
+const RecommendCard = ({ ev, t }: { ev: RecommendedEventResponse; t: (key: string) => string }) => {
   const navigate = useNavigate();
   const [imgErr, setImgErr] = useState(false);
 
@@ -62,7 +63,7 @@ const RecommendCard = ({ ev }: { ev: RecommendedEventResponse }) => {
           {/* Оценка релевантности */}
           <span className={cn("flex items-center gap-0.5 text-xs font-bold", scoreColor(ev.relevanceScore))}>
             <Star className='h-3 w-3 fill-current' />
-            {ev.relevanceScore > 0 ? `${ev.relevanceScore}%` : "Популярное"}
+            {ev.relevanceScore > 0 ? `${ev.relevanceScore}%` : t("recommended.popular")}
           </span>
         </div>
 
@@ -89,6 +90,7 @@ interface RecommendedEventsProps {
 }
 
 export const RecommendedEvents = ({ isAuth }: RecommendedEventsProps) => {
+  const { t } = useTranslation();
   const { data, isLoading } = useGetRecommendedEventsQuery(isAuth);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -105,14 +107,14 @@ export const RecommendedEvents = ({ isAuth }: RecommendedEventsProps) => {
       >
         <div className='flex items-center gap-2'>
           <Sparkles className='h-5 w-5 text-primary' />
-          <h2 className='text-lg font-bold'>Рекомендовано для вас</h2>
+          <h2 className='text-lg font-bold'>{t("recommended.forYou")}</h2>
           {!isLoading && (
             <span className='rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary'>
               {events.length}
             </span>
           )}
         </div>
-        <span className='text-xs text-muted-foreground'>{collapsed ? "Показать" : "Скрыть"}</span>
+        <span className='text-xs text-muted-foreground'>{collapsed ? t("recommended.show") : t("recommended.hide")}</span>
       </button>
 
       {!collapsed && (
@@ -126,7 +128,7 @@ export const RecommendedEvents = ({ isAuth }: RecommendedEventsProps) => {
           ) : (
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
               {events.map((ev) => (
-                <RecommendCard key={ev.id} ev={ev} />
+                <RecommendCard key={ev.id} ev={ev} t={t} />
               ))}
             </div>
           )}

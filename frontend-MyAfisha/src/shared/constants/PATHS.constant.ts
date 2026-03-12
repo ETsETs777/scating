@@ -2,6 +2,7 @@ export const PATHS = {
   SIGNIN: "/sign-in",
   SIGNUP: "/sign-up",
   PROFILE: "/profile",
+  MESSAGES: "/messages",
   ADMIN: "/admin",
   TICKETS: "/tickets",
   FORGOT_PASSWORD: "/forgot-password",
@@ -11,5 +12,6 @@ export const PATHS = {
   ABOUT: "/about",
   TERMS: "/terms",
   PRIVACY: "/privacy",
-  CONTACTS: "/contacts"
+  CONTACTS: "/contacts",
+  ADVERTISER: "/advertiser"
 } as const;

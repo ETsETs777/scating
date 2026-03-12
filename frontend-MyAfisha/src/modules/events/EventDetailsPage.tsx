@@ -6,16 +6,18 @@ import { useLeaveEventMutation } from "@modules/events/api/hooks/useLeaveEventMu
 import { useExportParticipantsMutation } from "@modules/events/api/hooks/useExportParticipantsMutation";
 import { useGetProfileQuery } from "@modules/user/api/hooks/useGetProfileQuery";
 import { useGetReviewsQuery } from "@modules/events/api/hooks/useGetReviewsQuery";
-import { ArrowLeft, CalendarRange, MapPin, Users, Wallet, Download, CheckCircle2, XCircle, Megaphone } from "lucide-react";
+import { ArrowLeft, CalendarRange, MapPin, Users, Wallet, Download, CheckCircle2, XCircle, Megaphone, MessageCircle } from "lucide-react";
 import { useMemo, useState, useLayoutEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { AverageRating } from "./ui/AverageRating";
 import { ReviewForm } from "./ui/ReviewForm";
 import { ReviewsList } from "./ui/ReviewsList";
 import { PromotionDialog } from "@modules/promotion/ui/PromotionDialog";
 
-import { AUTH_KEY } from "@shared/constants";
+import { useAuth } from "@modules/auth/context/AuthContext";
+import { Breadcrumbs } from "@shared/ui/Breadcrumbs";
+import { PATHS } from "@shared/constants";
 import { useToast } from "@shared/lib/hooks/use-toast";
 import { Button } from "@shared/ui/button";
 import { Badge } from "@shared/ui/badge";
@@ -42,9 +44,10 @@ const formatDate = (dateString: string): string => {
 
 export const EventDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const isAuth = localStorage.getItem(AUTH_KEY) === "true";
+  const { isAuth } = useAuth();
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isPromotionDialogOpen, setIsPromotionDialogOpen] = useState(false);
 
@@ -239,6 +242,13 @@ export const EventDetailsPage = () => {
 
   return (
     <div className='container mx-auto px-4 py-8'>
+      <Breadcrumbs
+        items={[
+          { label: "Афиша", href: "/" },
+          { label: event.title }
+        ]}
+        className="mb-4"
+      />
       <div className='mb-6 flex items-center justify-between gap-4'>
         <Link
           to='/'
@@ -308,6 +318,33 @@ export const EventDetailsPage = () => {
                 </p>
               </div>
             </div>
+            {event.organizerId && eventData?.data?.organizer && !event.isOrganizer && (
+              <div className='flex items-center justify-between gap-2 pt-2 border-t'>
+                <div>
+                  <p className='font-medium text-foreground mb-0.5'>Организатор</p>
+                  <Link
+                    to={`/profile/${event.organizerId}`}
+                    className='text-sm text-primary hover:underline'
+                  >
+                    {(eventData.data.organizer as { fullName?: string; name?: string }).fullName ||
+                      (eventData.data.organizer as { fullName?: string; name?: string }).name ||
+                      "Организатор"}
+                  </Link>
+                </div>
+                {isAuth && (
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    className='gap-1'
+                    onClick={() => navigate(`${PATHS.MESSAGES}?userId=${event.organizerId}`)}
+                    aria-label="Написать организатору"
+                  >
+                    <MessageCircle className='h-4 w-4' />
+                    Написать
+                  </Button>
+                )}
+              </div>
+            )}
             {isAuth && (
               <div className='flex items-center gap-2 pt-2 border-t'>
                 {event.userParticipating ? (

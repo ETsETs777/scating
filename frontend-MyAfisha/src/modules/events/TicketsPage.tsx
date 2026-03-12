@@ -3,14 +3,16 @@ import { useGetEventsQuery } from "@modules/events/api/hooks/useGetEventsQuery";
 import { useGetProfileQuery } from "@modules/user/api/hooks/useGetProfileQuery";
 import { EventCard } from "@modules/events/ui/EventCard";
 import { updateEventStatuses } from "@modules/events/lib/events-data";
-import { Ticket, Calendar } from "lucide-react";
+import { Ticket } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { Button } from "@shared/ui/button";
 import { Card, CardContent } from "@shared/ui/card";
 
 export const TicketsPage = () => {
+  const { t } = useTranslation();
   const [page, setPage] = useState(1);
   const [limit] = useState(12);
 
@@ -52,8 +54,8 @@ export const TicketsPage = () => {
     return (
       <div className='container mx-auto px-4 py-8'>
         <div className='mb-6'>
-          <h1 className='text-3xl font-bold mb-2'>Мои билеты</h1>
-          <p className='text-muted-foreground'>Загрузка...</p>
+          <h1 className='text-3xl font-bold mb-2'>{t("tickets.title")}</h1>
+          <p className='text-muted-foreground'>{t("profile.loading")}</p>
         </div>
       </div>
     );
@@ -64,8 +66,8 @@ export const TicketsPage = () => {
       <div className='mb-6 flex items-center gap-3'>
         <Ticket className='h-8 w-8 text-primary' />
         <div>
-          <h1 className='text-3xl font-bold'>Мои билеты</h1>
-          <p className='text-muted-foreground'>События, в которых вы участвуете</p>
+          <h1 className='text-3xl font-bold'>{t("tickets.title")}</h1>
+          <p className='text-muted-foreground'>{t("tickets.description")}</p>
         </div>
       </div>
 
@@ -73,19 +75,19 @@ export const TicketsPage = () => {
         <Card>
           <CardContent className='flex flex-col items-center justify-center py-16'>
             <Ticket className='h-16 w-16 text-muted-foreground mb-4' />
-            <h2 className='text-xl font-semibold mb-2'>У вас пока нет билетов</h2>
+            <h2 className='text-xl font-semibold mb-2'>{t("tickets.empty")}</h2>
             <p className='text-muted-foreground text-center mb-6 max-w-md'>
-              Вы еще не подтвердили участие ни в одном событии. Найдите интересные мероприятия и присоединяйтесь!
+              {t("tickets.emptyDesc")}
             </p>
             <Button asChild>
-              <Link to='/'>Перейти к событиям</Link>
+              <Link to='/'>{t("tickets.toEvents")}</Link>
             </Button>
           </CardContent>
         </Card>
       ) : (
         <>
           <div className='mb-4 text-sm text-muted-foreground'>
-            Найдено событий: {eventsPagination?.total || events.length}
+            {t("tickets.foundCount", { count: eventsPagination?.total || events.length })}
           </div>
           <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-3'>
             {events.map((event) => (
@@ -100,17 +102,17 @@ export const TicketsPage = () => {
                 onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                 disabled={page === 1 || isLoading}
               >
-                Назад
+                {t("events.pagination.prev")}
               </Button>
               <span className='text-sm text-muted-foreground'>
-                Страница {eventsPagination.page} из {eventsPagination.totalPages}
+                {t("events.pagination.page", { current: eventsPagination.page, total: eventsPagination.totalPages })}
               </span>
               <Button
                 variant='outline'
                 onClick={() => setPage((prev) => Math.min(eventsPagination.totalPages, prev + 1))}
                 disabled={page === eventsPagination.totalPages || isLoading}
               >
-                Вперед
+                {t("events.pagination.next")}
               </Button>
             </div>
           )}

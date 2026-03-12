@@ -44,7 +44,9 @@ export const EventsMap = ({ events, className }: EventsMapProps) => {
     if (!window.ymaps) {
       const apiKey = import.meta.env.YANDEX_API_KEY || import.meta.env.VITE_YANDEX_API_KEY;
       if (!apiKey) {
-        console.error("Yandex Maps API key is not set. Please set YANDEX_API_KEY in .env file");
+        if (import.meta.env.DEV) {
+          console.warn("Yandex Maps: задайте YANDEX_API_KEY или VITE_YANDEX_API_KEY в .env для отображения карты");
+        }
         return;
       }
 

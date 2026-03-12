@@ -23,6 +23,9 @@ export interface Event {
   tags?: string[];
   averageRating?: number;
   totalReviews?: number;
+  /** Горящее событие: 72ч до начала, 50%+ заполнено или платное продвижение */
+  isHot?: boolean;
+  fillPercent?: number;
 }
 
 export interface EventsApiError {

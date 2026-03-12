@@ -2,31 +2,27 @@ import { mapEventResponseToEvent } from "@modules/events/lib/mapEventResponse";
 import { useGetEventsQuery } from "@modules/events/api/hooks/useGetEventsQuery";
 import { useGetProfileQuery } from "@modules/user/api/hooks/useGetProfileQuery";
 import { EventCard } from "@modules/events/ui/EventCard";
+import { EventCardSkeleton } from "@modules/events/ui/EventCardSkeleton";
+import { AdBannerCard } from "@modules/ads/ui/AdBannerCard";
+import { StarsBackground } from "@shared/ui/StarsBackground";
+import { useGetAdsQuery } from "@modules/ads/api/hooks/useGetAdsQuery";
 import { EventsMap } from "@modules/events/ui/EventsMap";
-import { HotEventsStrip } from "@modules/events/ui/HotEventsStrip";
 import { RecommendedEvents } from "@modules/events/ui/RecommendedEvents";
 import { updateEventStatuses } from "@modules/events/lib/events-data";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { useMemo, useRef, useState, useEffect, useLayoutEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
-import { AUTH_KEY } from "@shared/constants";
+import { useAuth } from "@modules/auth/context/AuthContext";
 import { cn } from "@shared/lib/utils";
 import { Button } from "@shared/ui/button";
+import { useGeolocationAuto } from "@shared/lib/hooks/useGeolocation";
 
 type EventTab = "my" | "active" | "past";
 
-const tabConfig: Record<EventTab, { label: string; subtitle: string }> = {
-  my: { label: "Мои события", subtitle: "Подтверждено участие" },
-  active: { label: "Активные события", subtitle: "Все доступные события" },
-  past: { label: "Прошедшие события", subtitle: "Завершенные мероприятия" }
-};
-
-const emptyMessages: Record<EventTab, string> = {
-  my: "Нет событий",
-  active: "Нет активных событий",
-  past: "Нет прошедших событий"
-};
+const TAB_KEYS: EventTab[] = ["my", "active", "past"];
 
 const buildDateStrip = (startDate: Date, days: number) => {
   return Array.from({ length: days }, (_, index) => {
@@ -36,8 +32,9 @@ const buildDateStrip = (startDate: Date, days: number) => {
   });
 };
 
-const getMonthNameShort = (date: Date) => {
-  return date.toLocaleDateString("ru-RU", { month: "long" }).toUpperCase();
+const getMonthNameShort = (date: Date, locale: string) => {
+  const localeMap: Record<string, string> = { ru: "ru-RU", en: "en-US", de: "de-DE" };
+  return date.toLocaleDateString(localeMap[locale] || "ru-RU", { month: "long" }).toUpperCase();
 };
 
 const isSameDay = (left: Date | null, right: Date | null) => {
@@ -50,12 +47,15 @@ const isSameDay = (left: Date | null, right: Date | null) => {
 };
 
 export const EventsPage = () => {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language?.slice(0, 2) || "ru";
   const [searchParams] = useSearchParams();
-  const isAuth = localStorage.getItem(AUTH_KEY) === "true";
+  const { isAuth } = useAuth();
+  const { position: geoPosition } = useGeolocationAuto();
   const [activeTab, setActiveTab] = useState<EventTab>(isAuth ? "my" : "active");
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const searchQuery = searchParams.get("search") || "";
-  const [sortBy, setSortBy] = useState<"startDate" | "participantsCount">("startDate");
+  const [sortBy, setSortBy] = useState<"startDate" | "participantsCount" | "createdAt" | "distance">("startDate");
   const [sortOrder, setSortOrder] = useState<"ASC" | "DESC">("ASC");
   const [page, setPage] = useState(1);
   const [limit] = useState(12);
@@ -93,16 +93,22 @@ export const EventsPage = () => {
   });
   const currentUserId = profileData?.data?.uid;
 
+  const { data: adsData } = useGetAdsQuery();
+  const ads = (adsData?.data ?? []) as Array<{ id: string; imageURL: string; linkURL: string; title: string; targetImpressions: number; impressions: number; clicks: number; price: number }>;
+
+  const effectiveSortBy = sortBy === "distance" && !geoPosition ? "startDate" : sortBy;
   const { data: eventsData, isLoading, error: eventsError } = useGetEventsQuery({
     params: {
       tab: activeTab === "my" ? "my" : activeTab === "active" ? "active" : activeTab === "past" ? "past" : "active",
       dateFrom: selectedDate ? formatDateForAPI(selectedDate) : undefined,
       dateTo: selectedDate ? formatDateForAPI(selectedDate) : undefined,
       search: searchQuery || undefined,
-      sortBy,
+      sortBy: effectiveSortBy,
       sortOrder,
       page,
-      limit
+      limit,
+      latitude: sortBy === "distance" && geoPosition ? geoPosition.lat : undefined,
+      longitude: sortBy === "distance" && geoPosition ? geoPosition.lon : undefined
     },
     options: {
       refetchOnWindowFocus: false,
@@ -171,15 +177,17 @@ export const EventsPage = () => {
             </Button>
           </div>
         </div>
-        <div className='relative w-full overflow-hidden'>
-          <div ref={stripRef} className='flex gap-2 overflow-hidden pb-2'>
+        <div ref={stripRef} className='scrollbar-hide relative w-full overflow-x-auto overflow-y-hidden pb-2 scroll-smooth'>
+          <div className='flex gap-2 min-w-max flex-shrink-0'>
             {dateStrip.map((date, index) => {
               const active = isSameDay(date, selectedDate);
+              const localeMap: Record<string, string> = { ru: "ru-RU", en: "en-US", de: "de-DE" };
               const weekday = date
-                .toLocaleDateString("ru-RU", { weekday: "short" })
+                .toLocaleDateString(localeMap[locale] || "ru-RU", { weekday: "short" })
                 .replace(".", "")
                 .toUpperCase();
-              const weekend = weekday === "СБ" || weekday === "ВС";
+              const dayNum = date.getDay();
+              const weekend = dayNum === 0 || dayNum === 6;
               const isFirstOfMonth = date.getDate() === 1;
               const prevDate = index > 0 ? dateStrip[index - 1] : null;
               const showMonthLabel = isFirstOfMonth && prevDate && prevDate.getMonth() !== date.getMonth();
@@ -188,7 +196,7 @@ export const EventsPage = () => {
                 <div key={date.toISOString()} className='flex items-center gap-2'>
                   {showMonthLabel && (
                     <div className='text-xs font-medium text-muted-foreground whitespace-nowrap'>
-                      {getMonthNameShort(date)} {date.getFullYear()}
+                      {getMonthNameShort(date, locale)} {date.getFullYear()}
                     </div>
                   )}
                   <button
@@ -241,24 +249,36 @@ export const EventsPage = () => {
       <div className='flex flex-wrap items-center gap-3'>
         <div className='flex items-center gap-2'>
           <select
-            value={`${sortBy}-${sortOrder}`}
+            value={sortBy === "distance" ? "distance-ASC" : `${sortBy}-${sortOrder}`}
             onChange={(e) => {
-              const [by, order] = e.target.value.split("-") as [typeof sortBy, typeof sortOrder];
-              setSortBy(by);
+              const [by, order] = e.target.value.split("-") as [string, "ASC" | "DESC"];
+              setSortBy(by as typeof sortBy);
               setSortOrder(order);
               setPage(1);
             }}
-            className='h-10 rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+            className='h-10 rounded-md border border-input bg-background px-3 py-2 text-base text-foreground ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
           >
-            <option value='startDate-ASC'>Дата: сначала ранние</option>
-            <option value='startDate-DESC'>Дата: сначала поздние</option>
-            <option value='participantsCount-DESC'>Участников: больше</option>
-            <option value='participantsCount-ASC'>Участников: меньше</option>
+            <optgroup label={t("events.sort.byDate")}>
+              <option value='startDate-ASC'>{t("events.sort.nearestFirst")}</option>
+              <option value='startDate-DESC'>{t("events.sort.latestFirst")}</option>
+            </optgroup>
+            <optgroup label={t("events.sort.byPopularity")}>
+              <option value='participantsCount-DESC'>{t("events.sort.popularFirst")}</option>
+              <option value='participantsCount-ASC'>{t("events.sort.withPlacesFirst")}</option>
+            </optgroup>
+            <optgroup label={t("events.sort.byNewest")}>
+              <option value='createdAt-DESC'>{t("events.sort.newFirst")}</option>
+              <option value='createdAt-ASC'>{t("events.sort.oldFirst")}</option>
+            </optgroup>
+            {geoPosition && (
+              <optgroup label={t("location.nearby")}>
+                <option value='distance-ASC'>{t("events.sort.nearbyFirst")}</option>
+              </optgroup>
+            )}
           </select>
         </div>
         <div className='flex flex-wrap gap-2'>
-          {(Object.keys(tabConfig) as EventTab[]).map((tabKey) => {
-            const tab = tabConfig[tabKey];
+          {TAB_KEYS.map((tabKey) => {
             const isActive = tabKey === activeTab;
             return (
               <button
@@ -275,7 +295,7 @@ export const EventsPage = () => {
                     : "bg-muted/40 text-foreground hover:border-primary/50 hover:bg-muted"
                 )}
               >
-                {tabKey === "my" ? "Мои" : tabKey === "active" ? "Активные" : "Прошедшие"}
+                {tabKey === "my" ? t("events.tabs.myShort") : tabKey === "active" ? t("events.tabs.activeShort") : t("events.tabs.pastShort")}
               </button>
             );
           })}
@@ -283,35 +303,26 @@ export const EventsPage = () => {
       </div>
 
       <div className='text-base text-muted-foreground'>
-        {eventsPagination && (
-          <>
-            {eventsPagination.total} событи
-            {eventsPagination.total === 1 ? "е" : "й"}
-          </>
-        )}
+        {eventsPagination && t("events.count", { count: eventsPagination.total })}
       </div>
     </div>
   );
 
   const renderSkeleton = () => (
     <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
-      {Array.from({ length: 6 }).map((_, index) => (
-        <div key={index} className='animate-pulse space-y-3 rounded-xl border bg-muted/30 p-3'>
-          <div className='h-40 rounded-lg bg-muted' />
-          <div className='h-4 w-3/4 rounded bg-muted' />
-          <div className='h-3 w-1/3 rounded bg-muted' />
-          <div className='h-9 rounded bg-muted' />
-        </div>
+      {Array.from({ length: 8 }).map((_, index) => (
+        <EventCardSkeleton key={index} />
       ))}
     </div>
   );
 
+  const emptyKey = `events.empty.${activeTab}` as const;
   const renderEmpty = () => (
     <div className='flex flex-col items-center gap-3 rounded-xl border bg-muted/40 p-10 text-center text-muted-foreground'>
       <CalendarDays className='h-8 w-8' />
-      <div className='text-lg font-semibold text-foreground'>{emptyMessages[activeTab]}</div>
+      <div className='text-lg font-semibold text-foreground'>{t(emptyKey)}</div>
       <div className='text-sm'>
-        Попробуйте выбрать другой день или переключить вкладку — события появятся автоматически.
+        {t("events.hint")}
       </div>
     </div>
   );
@@ -322,13 +333,14 @@ export const EventsPage = () => {
 
   return (
     <div className='min-h-screen'>
-      <div className='bg-gradient-to-b from-primary/10 via-background to-background pb-12 pt-6'>
-        <div className='container mx-auto px-4'>
+      <div className='relative bg-gradient-to-b from-primary/10 via-background to-background pb-12 pt-6 overflow-hidden'>
+        <StarsBackground className='h-[320px]' />
+        <div className='container relative z-10 mx-auto px-4'>
           <div className='mb-8 text-center'>
-            <p className='mb-2 text-sm font-medium uppercase tracking-wider text-primary'>Афиша событий</p>
-            <h1 className='text-4xl font-bold tracking-tight sm:text-5xl'>События рядом с вами</h1>
+            <p className='mb-2 text-sm font-medium uppercase tracking-wider text-primary'>{t("events.title")}</p>
+            <h1 className='text-4xl font-bold tracking-tight sm:text-5xl'>{t("events.nearby")}</h1>
             <p className='mt-3 max-w-2xl mx-auto text-muted-foreground'>
-              Концерты, фестивали, мастер-классы и встречи — найдите интересное мероприятие на любой вкус
+              {t("events.description")}
             </p>
           </div>
         </div>
@@ -336,7 +348,6 @@ export const EventsPage = () => {
       <div className='container mx-auto px-4 -mt-6'>
       <div className='flex flex-col gap-6'>
 
-        <HotEventsStrip />
         <RecommendedEvents isAuth={isAuth} />
 
         {renderDateStrip()}
@@ -349,25 +360,31 @@ export const EventsPage = () => {
               renderSkeleton()
             ) : eventsError ? (
               <div className='flex flex-col items-center gap-3 rounded-xl border border-destructive/50 bg-destructive/10 p-10 text-center'>
-                <div className='text-lg font-semibold text-destructive'>Ошибка загрузки событий</div>
+                <div className='text-lg font-semibold text-destructive'>{t("events.error")}</div>
                 <div className='text-sm text-muted-foreground'>
-                  {eventsError instanceof Error
-                    ? eventsError.message
-                    : "Не удалось загрузить события. Пожалуйста, попробуйте позже."}
+                  {eventsError instanceof Error ? eventsError.message : t("events.errorDesc")}
                 </div>
                 <Button
                   variant='outline'
                   onClick={() => window.location.reload()}
                   className='mt-2'
                 >
-                  Обновить страницу
+                  {t("events.refresh")}
                 </Button>
               </div>
             ) : filteredEvents.length ? (
               <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
-                {filteredEvents.map((event) => (
-                  <EventCard key={event.id} event={event} />
-                ))}
+                {filteredEvents.flatMap((event, index) => {
+                  const items: ReactNode[] = [<EventCard key={event.id} event={event} />];
+                  if ((index + 1) % 12 === 0 && ads.length > 0) {
+                    const adIndex = Math.floor((index + 1) / 12 - 1) % ads.length;
+                    const ad = ads[adIndex];
+                    if (ad) {
+                      items.push(<AdBannerCard key={`ad-${ad.id}-${index}`} banner={ad} />);
+                    }
+                  }
+                  return items;
+                })}
               </div>
             ) : (
               renderEmpty()
@@ -382,24 +399,24 @@ export const EventsPage = () => {
               onClick={() => setPage((prev) => Math.max(1, prev - 1))}
               disabled={page === 1 || isLoading}
             >
-              Назад
+              {t("events.pagination.prev")}
             </Button>
             <span className='text-sm text-muted-foreground'>
-              Страница {eventsPagination.page} из {eventsPagination.totalPages}
+              {t("events.pagination.page", { current: eventsPagination.page, total: eventsPagination.totalPages })}
             </span>
             <Button
               variant='outline'
               onClick={() => setPage((prev) => Math.min(eventsPagination.totalPages, prev + 1))}
               disabled={page === eventsPagination.totalPages || isLoading}
             >
-              Вперед
+              {t("events.pagination.next")}
             </Button>
           </div>
         )}
 
             {eventsForMap.length > 0 && (
               <div className='p-4'>
-                <h2 className='mb-4 text-lg font-semibold'>Карта событий</h2>
+                <h2 className='mb-4 text-lg font-semibold'>{t("events.map")}</h2>
                 <EventsMap events={eventsForMap} />
               </div>
             )}
