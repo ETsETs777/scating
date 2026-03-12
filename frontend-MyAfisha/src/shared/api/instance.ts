@@ -5,12 +5,15 @@ import { sessionExpiredStore } from "@shared/lib/sessionExpiredStore";
 import { toast } from "@shared/lib/hooks/use-toast";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_BASE_API_URL || import.meta.env.BASE_API_URL || "http://localhost:8081/api",
+  baseURL:
+    import.meta.env.VITE_BASE_API_URL ||
+    import.meta.env.BASE_API_URL ||
+    (import.meta.env.DEV ? "/api" : "http://localhost:8081/api"),
   withCredentials: true
 });
 
 let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
+let refreshSubscribers: ((token: string) => void)[] = [];
 
 const onRefreshed = (token: string) => {
   refreshSubscribers.forEach((cb) => cb(token));

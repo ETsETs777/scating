@@ -17,7 +17,5 @@ export interface CreateCategoryResponse {
 
 export type CreateCategoryConfig = RequestConfig<CreateCategoryParams>;
 
-export const createCategory = async ({ params, config }: CreateCategoryConfig) => {
-  return api.post<CreateCategoryResponse>("admin/categories", params, config);
-};
+export const createCategory = async ({ params, config }: CreateCategoryConfig) => api.post<CreateCategoryResponse>("admin/categories", params, config);
 

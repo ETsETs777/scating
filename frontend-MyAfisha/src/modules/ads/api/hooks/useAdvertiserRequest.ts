@@ -5,8 +5,7 @@ import {
   type AdvertiserRequestStatusResponse
 } from "../requests/advertiserRequest";
 
-export const useGetAdvertiserRequestStatusQuery = (options?: { enabled?: boolean }) => {
-  return useQuery({
+export const useGetAdvertiserRequestStatusQuery = (options?: { enabled?: boolean }) => useQuery({
     queryKey: ["advertiserRequestStatus"],
     queryFn: async () => {
       const res = await getAdvertiserRequestStatus();
@@ -16,7 +15,6 @@ export const useGetAdvertiserRequestStatusQuery = (options?: { enabled?: boolean
     retry: false,
     enabled: options?.enabled !== false,
   });
-};
 
 export const useCreateAdvertiserRequestMutation = (options?: {
   onSuccess?: () => void;

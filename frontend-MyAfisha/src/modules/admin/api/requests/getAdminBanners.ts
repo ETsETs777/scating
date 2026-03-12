@@ -16,16 +16,10 @@ export interface AdminBannerItem {
   approvedAt?: string;
 }
 
-export const getAdminBanners = async (status?: string) => {
-  return api.get<AdminBannerItem[]>("admin/banners", {
+export const getAdminBanners = async (status?: string) => api.get<AdminBannerItem[]>("admin/banners", {
     params: status ? { status } : {}
   });
-};
 
-export const approveBanner = async (id: string) => {
-  return api.post<{ ok: boolean; status: string }>(`admin/banners/${id}/approve`);
-};
+export const approveBanner = async (id: string) => api.post<{ ok: boolean; status: string }>(`admin/banners/${id}/approve`);
 
-export const rejectBanner = async (id: string, reason: string) => {
-  return api.post<{ ok: boolean; status: string }>(`admin/banners/${id}/reject`, { reason });
-};
+export const rejectBanner = async (id: string, reason: string) => api.post<{ ok: boolean; status: string }>(`admin/banners/${id}/reject`, { reason });

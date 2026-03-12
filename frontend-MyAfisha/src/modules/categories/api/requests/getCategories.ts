@@ -14,7 +14,5 @@ export interface GetCategoriesResponse {
 
 export type GetCategoriesConfig = RequestConfig;
 
-export const getCategories = async ({ config }: GetCategoriesConfig) => {
-  return api.get<GetCategoriesResponse>("categories", config);
-};
+export const getCategories = async ({ config }: GetCategoriesConfig) => api.get<GetCategoriesResponse>("categories", config);
 

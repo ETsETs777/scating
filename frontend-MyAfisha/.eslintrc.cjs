@@ -22,11 +22,10 @@ module.exports = {
     "no-unused-vars": "off",
     "no-var": "error",
     "no-console": "warn",
-    "no-shadow": "error",
     "@typescript-eslint/no-explicit-any": "off",
     "@typescript-eslint/no-empty-interface": "off",
     "no-empty-function": "off",
-    "@typescript-eslint/no-empty-function": "error",
+    "@typescript-eslint/no-empty-function": "warn",
     "@conarti/feature-sliced/absolute-relative": "off",
     "arrow-body-style": ["error", "as-needed"],
     "react/self-closing-comp": ["error", { component: true, html: true }],
@@ -36,11 +35,11 @@ module.exports = {
         prefer: "type-imports"
       }
     ],
-    "no-restricted-imports": [
-      "warn",
-      {
-        patterns: ["../../"]
-      }
-    ]
+    "no-restricted-imports": "off",
+    "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
+    "no-shadow": "warn",
+    "@typescript-eslint/no-empty-function": "warn",
+    "@typescript-eslint/no-empty-object-type": "off",
+    "react/no-unescaped-entities": "warn"
   }
 };

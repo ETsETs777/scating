@@ -24,13 +24,11 @@ type EventTab = "my" | "active" | "past";
 
 const TAB_KEYS: EventTab[] = ["my", "active", "past"];
 
-const buildDateStrip = (startDate: Date, days: number) => {
-  return Array.from({ length: days }, (_, index) => {
+const buildDateStrip = (startDate: Date, days: number) => Array.from({ length: days }, (_, index) => {
     const nextDate = new Date(startDate);
     nextDate.setDate(startDate.getDate() + index);
     return nextDate;
   });
-};
 
 const getMonthNameShort = (date: Date, locale: string) => {
   const localeMap: Record<string, string> = { ru: "ru-RU", en: "en-US", de: "de-DE" };
@@ -94,7 +92,7 @@ export const EventsPage = () => {
   const currentUserId = profileData?.data?.uid;
 
   const { data: adsData } = useGetAdsQuery();
-  const ads = (adsData?.data ?? []) as Array<{ id: string; imageURL: string; linkURL: string; title: string; targetImpressions: number; impressions: number; clicks: number; price: number }>;
+  const ads = (adsData?.data ?? []) as { id: string; imageURL: string; linkURL: string; title: string; targetImpressions: number; impressions: number; clicks: number; price: number }[];
 
   const effectiveSortBy = sortBy === "distance" && !geoPosition ? "startDate" : sortBy;
   const { data: eventsData, isLoading, error: eventsError } = useGetEventsQuery({
@@ -164,8 +162,7 @@ export const EventsPage = () => {
     stripRef.current.scrollBy({ left: delta, behavior: "smooth" });
   };
 
-  const renderDateStrip = () => {
-    return (
+  const renderDateStrip = () => (
       <div>
         <div className='mb-2 flex items-center justify-end'>
           <div className='flex items-center gap-2'>
@@ -242,7 +239,6 @@ export const EventsPage = () => {
         </div>
       </div>
     );
-  };
 
   const renderFilters = () => (
     <div className='mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
@@ -327,9 +323,7 @@ export const EventsPage = () => {
     </div>
   );
 
-  const eventsForMap = useMemo(() => {
-    return events.filter((event) => event.status !== "declined" && event.coordinates);
-  }, [events]);
+  const eventsForMap = useMemo(() => events.filter((event) => event.status !== "declined" && event.coordinates), [events]);
 
   return (
     <div className='min-h-screen'>

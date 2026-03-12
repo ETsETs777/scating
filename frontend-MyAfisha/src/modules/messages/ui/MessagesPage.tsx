@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MessageCircle, Send, User as UserIcon } from "lucide-react";
 
 import { useAuth } from "@modules/auth/context/AuthContext";
+import { PATHS } from "@shared/constants";
 import { Button } from "@shared/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
+import { Card, CardContent } from "@shared/ui/card";
 import { getImageUrl } from "@shared/lib/imageUrl";
 import { Breadcrumbs } from "@shared/ui/Breadcrumbs";
 import { cn } from "@shared/lib/utils";
@@ -35,14 +36,17 @@ export const MessagesPage = () => {
 
   const { isAuth } = useAuth();
 
-  const { data: convData, isLoading: convLoading } = useGetConversationsQuery({
+  const { data: convData, isLoading: convLoading, refetch: refetchConversations } = useGetConversationsQuery({
     options: { enabled: isAuth }
   });
   const conversations = (convData?.data ?? []) as Conversation[];
 
   const { data: messagesData, isLoading: messagesLoading, refetch: refetchMessages } = useGetMessagesQuery({
     params: { userId: selectedUserId || "" },
-    options: { enabled: !!selectedUserId && isAuth }
+    options: {
+      enabled: !!selectedUserId && isAuth,
+      refetchInterval: selectedUserId ? 5000 : false
+    }
   });
   const messages = (messagesData?.data ?? []) as Message[];
 
@@ -50,6 +54,7 @@ export const MessagesPage = () => {
     onSuccess: () => {
       setInputText("");
       refetchMessages();
+      refetchConversations();
     },
     onError: () => {
       // Toast показывается в axios interceptor
@@ -69,7 +74,23 @@ export const MessagesPage = () => {
     params: { id: selectedUserId || "" },
     options: { enabled: !!selectedUserId && !selectedConv }
   });
-  const selectedUserName = selectedConv?.fullName ?? (selectedUserData?.data as { fullName?: string })?.fullName ?? "Пользователь";
+  const selectedUser = selectedUserData?.data as { fullName?: string; image?: string } | undefined;
+  const selectedUserName = selectedConv?.fullName ?? selectedUser?.fullName ?? "Пользователь";
+
+  const displayConversations: Conversation[] =
+    selectedUserId && !selectedConv
+      ? [
+          {
+            userId: selectedUserId,
+            fullName: selectedUser?.fullName ?? "Пользователь",
+            avatarURL: selectedUser?.image,
+            lastMessage: undefined,
+            lastAt: new Date().toISOString(),
+            unreadCount: 0
+          },
+          ...conversations
+        ]
+      : conversations;
 
   const handleSend = () => {
     if (!selectedUserId || !inputText.trim()) return;
@@ -85,7 +106,9 @@ export const MessagesPage = () => {
           <CardContent className="flex flex-col items-center gap-4 py-12">
             <MessageCircle className="h-12 w-12 text-muted-foreground" />
             <p className="text-muted-foreground">Войдите, чтобы видеть сообщения</p>
-            <Button onClick={() => (window.location.href = "/sign-in")}>Войти</Button>
+            <Button asChild>
+              <Link to={PATHS.SIGNIN}>Войти</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -104,11 +127,11 @@ export const MessagesPage = () => {
 
       <div className="flex gap-4 rounded-xl border bg-card">
         <div className="w-72 flex-shrink-0 border-r p-2">
-          {conversations.length === 0 ? (
+          {displayConversations.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">Нет диалогов. Напишите организатору события.</p>
           ) : (
             <div className="space-y-1">
-              {conversations.map((c) => (
+              {displayConversations.map((c) => (
                 <button
                   key={c.userId}
                   type="button"

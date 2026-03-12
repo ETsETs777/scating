@@ -7,6 +7,4 @@ export interface AdPricePlan {
   price: number;
 }
 
-export const getPricePlans = async () => {
-  return api.get<AdPricePlan[]>("ads/price-plans");
-};
+export const getPricePlans = async () => api.get<AdPricePlan[]>("ads/price-plans");

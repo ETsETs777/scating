@@ -6,6 +6,4 @@ export interface RecommendedEventResponse extends EventResponse {
   matchedInterests: string[];
 }
 
-export const getRecommendedEvents = async () => {
-  return api.get<RecommendedEventResponse[]>("events/recommended");
-};
+export const getRecommendedEvents = async () => api.get<RecommendedEventResponse[]>("events/recommended");

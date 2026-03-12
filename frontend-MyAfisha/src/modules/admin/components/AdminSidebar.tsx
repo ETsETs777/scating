@@ -1,6 +1,6 @@
 import { cn } from "@shared/lib/utils";
 import { ThemeToggle } from "@shared/ui/theme-toggle";
-import { AdminTab } from "../types";
+import type { AdminTab } from "../types";
 
 interface AdminSidebarProps {
   activeTab: AdminTab;

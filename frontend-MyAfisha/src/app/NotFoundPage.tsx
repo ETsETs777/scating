@@ -1,12 +1,10 @@
 import { Link } from "react-router-dom";
 import { Home } from "lucide-react";
 
-import { PATHS } from "@shared/constants";
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card";
 
-export const NotFoundPage = () => {
-  return (
+export const NotFoundPage = () => (
     <div className='flex min-h-screen items-center justify-center'>
       <Card className='w-full max-w-md'>
         <CardHeader className='text-center'>
@@ -27,5 +25,4 @@ export const NotFoundPage = () => {
       </Card>
     </div>
   );
-};
 

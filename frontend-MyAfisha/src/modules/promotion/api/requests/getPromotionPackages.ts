@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from "axios";
+
 import { api } from "@shared/api/instance";
 
 export interface PromotionPackage {
@@ -8,5 +10,5 @@ export interface PromotionPackage {
   description: string;
 }
 
-export const getPromotionPackages = ({ config }: { config?: import("axios").AxiosRequestConfig } = {}) =>
+export const getPromotionPackages = ({ config }: { config?: AxiosRequestConfig } = {}) =>
   api.get<PromotionPackage[]>("promotion/packages", config);

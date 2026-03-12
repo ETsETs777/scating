@@ -14,7 +14,7 @@ const seededRandom = (seed: number) => {
 };
 
 const generateStars = () => {
-  const stars: Array<{ x: number; y: number; size: number; opacity: number; delay: number }> = [];
+  const stars: { x: number; y: number; size: number; opacity: number; delay: number }[] = [];
   for (let i = 0; i < STAR_COUNT; i++) {
     stars.push({
       x: seededRandom(i * 1.1) * 100,

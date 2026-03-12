@@ -7,7 +7,6 @@ import {
   type ReactNode
 } from "react";
 
-import { PATHS } from "@shared/constants";
 import { authStore } from "@shared/lib/authStore";
 
 import { postRefresh } from "../api/postRefresh";
@@ -38,9 +37,7 @@ export const useAuth = () => {
   return ctx;
 };
 
-export const useAuthOptional = () => {
-  return useContext(AuthContext);
-};
+export const useAuthOptional = () => useContext(AuthContext);
 
 interface AuthProviderProps {
   children: ReactNode;

@@ -43,9 +43,9 @@ export const AdvertiserPage = () => {
 
   const { data, refetch, isPending } = useGetMyAdsQuery();
   const { data: plansData } = useGetPricePlansQuery();
-  const plans = (plansData?.data ?? []) as Array<{ id?: string; name: string; targetImpressions: number; price: number }>;
+  const plans = (plansData?.data ?? []) as { id?: string; name: string; targetImpressions: number; price: number }[];
 
-  const banners = (data?.data ?? []) as Array<{
+  const banners = (data?.data ?? []) as {
     id: string;
     imageURL: string;
     linkURL: string;
@@ -56,7 +56,7 @@ export const AdvertiserPage = () => {
     price: number;
     status?: string;
     rejectionReason?: string;
-  }>;
+  }[];
 
   const totalImpressions = banners.reduce((s, b) => s + (b.impressions || 0), 0);
   const totalClicks = banners.reduce((s, b) => s + (b.clicks || 0), 0);

@@ -2,8 +2,7 @@ import { Mail, MapPin, Phone, MessageSquare, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Button } from "@shared/ui/button";
 
-export const ContactsPage = () => {
-  return (
+export const ContactsPage = () => (
     <div className='container mx-auto px-4 py-8'>
       <div className='mb-6'>
         <h1 className='text-3xl font-bold'>Контакты</h1>
@@ -111,5 +110,4 @@ export const ContactsPage = () => {
       </div>
     </div>
   );
-};
 

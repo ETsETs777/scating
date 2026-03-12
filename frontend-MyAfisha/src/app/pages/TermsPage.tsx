@@ -1,8 +1,7 @@
 import { FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 
-export const TermsPage = () => {
-  return (
+export const TermsPage = () => (
     <div className='container mx-auto px-4 py-8'>
       <div className='mb-6 flex items-center gap-3'>
         <FileText className='h-8 w-8 text-primary' />
@@ -87,5 +86,4 @@ export const TermsPage = () => {
       </div>
     </div>
   );
-};
 

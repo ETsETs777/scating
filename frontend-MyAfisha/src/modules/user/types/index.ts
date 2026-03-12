@@ -16,7 +16,7 @@ export interface UserData {
   /** URL аватара: строка от бэкенда или object.fileUrl */
   image?: string | Image;
   role: string;
-  interests?: Array<{ id: string; name: string }>;
+  interests?: { id: string; name: string }[];
 }
 
 /** Возвращает URL аватара пользователя */

@@ -12,7 +12,5 @@ export interface GetInterestsResponse {
 
 export type GetInterestsConfig = RequestConfig;
 
-export const getInterests = async ({ config }: GetInterestsConfig) => {
-  return api.get<GetInterestsResponse>("interests", config);
-};
+export const getInterests = async ({ config }: GetInterestsConfig) => api.get<GetInterestsResponse>("interests", config);
 

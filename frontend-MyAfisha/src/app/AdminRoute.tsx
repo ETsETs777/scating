@@ -1,7 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
-import { PATHS } from "@shared/constants";
 import { useGetProfileQuery } from "@modules/user/api/hooks/useGetProfileQuery";
 
 /** Защищает маршруты админки — доступ только для роли Администратор */

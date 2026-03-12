@@ -15,6 +15,4 @@ export interface CreatePaymentResponse {
   status: string;
 }
 
-export const createPayment = async (params: CreatePaymentParams) => {
-  return api.post<CreatePaymentResponse>("payments", params);
-};
+export const createPayment = async (params: CreatePaymentParams) => api.post<CreatePaymentResponse>("payments", params);

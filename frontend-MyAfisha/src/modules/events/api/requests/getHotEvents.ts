@@ -6,6 +6,4 @@ export interface HotEventResponse extends EventResponse {
   hoursLeft: number;
 }
 
-export const getHotEvents = async () => {
-  return api.get<HotEventResponse[]>("events/hot");
-};
+export const getHotEvents = async () => api.get<HotEventResponse[]>("events/hot");

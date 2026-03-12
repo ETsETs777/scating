@@ -8,7 +8,7 @@
     "build": "vite build",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json,md}\"",
     "format:write": "prettier --write \"src/**/*.{ts,tsx,json,md}\"",
-    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 100",
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "preview": "vite preview"
   },

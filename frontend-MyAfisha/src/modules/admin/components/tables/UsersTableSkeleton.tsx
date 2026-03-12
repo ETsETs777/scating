@@ -1,5 +1,4 @@
-export const UsersTableSkeleton = () => {
-  return Array.from({ length: 5 }).map((_, index) => (
+export const UsersTableSkeleton = () => Array.from({ length: 5 }).map((_, index) => (
     <tr key={`skeleton-${index}`}>
       <td className='px-4 py-3 text-left border-b border-border'>
         <div className='h-4 w-[150px] rounded bg-gradient-to-r from-muted via-muted/50 to-muted bg-[length:200%_100%] animate-[skeleton-loading_1.5s_ease-in-out_infinite]' />
@@ -21,4 +20,3 @@ export const UsersTableSkeleton = () => {
       </td>
     </tr>
   ));
-};

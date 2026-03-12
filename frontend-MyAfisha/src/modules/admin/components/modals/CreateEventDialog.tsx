@@ -227,9 +227,9 @@ export const CreateEventDialog = ({ open, onOpenChange, onSuccess }: CreateEvent
     
     try {
       const imageURL = values.imageUrl?.trim() || undefined;
-      const imageFile = values.imageFile;
+      const fileToUpload = values.imageFile;
 
-      if (!imageURL && !imageFile) {
+      if (!imageURL && !fileToUpload) {
         toast({
           className: "bg-red-800 text-white hover:bg-red-700",
           title: "Ошибка",
@@ -283,7 +283,7 @@ export const CreateEventDialog = ({ open, onOpenChange, onSuccess }: CreateEvent
           startDate: startDateISO,
           endDate: endDateISO,
           imageURL,
-          imageFile,
+          imageFile: fileToUpload,
           paymentInfo: values.paymentInfo || undefined,
           maxParticipants: values.maxParticipants,
           categoryIDs: selectedCategories.length > 0 ? selectedCategories : undefined,
@@ -468,7 +468,7 @@ export const CreateEventDialog = ({ open, onOpenChange, onSuccess }: CreateEvent
             <FormField
               control={form.control}
               name='imageFile'
-              render={({ field: { value, onChange, ...field } }) => (
+              render={({ field: { onChange, ...field } }) => (
                 <FormItem>
                   <FormLabel>Изображение *</FormLabel>
                   <FormControl>

@@ -9,8 +9,7 @@ export interface CreateAdBannerParams {
   submitForReview?: boolean;
 }
 
-export const createAdBanner = async (params: CreateAdBannerParams) => {
-  return api.post<{
+export const createAdBanner = async (params: CreateAdBannerParams) => api.post<{
     id: string;
     imageURL: string;
     linkURL: string;
@@ -20,4 +19,3 @@ export const createAdBanner = async (params: CreateAdBannerParams) => {
     impressions: number;
     clicks: number;
   }>("ads", params);
-};

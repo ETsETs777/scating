@@ -70,11 +70,9 @@ export const EventDetailsPage = () => {
     }
   });
 
-  const hasUserReview = useMemo(() => {
-    return reviewsData?.data?.data?.some(
+  const hasUserReview = useMemo(() => reviewsData?.data?.data?.some(
       (review) => review.userID === currentUserId
-    ) || false;
-  }, [reviewsData?.data?.data, currentUserId]);
+    ) || false, [reviewsData?.data?.data, currentUserId]);
 
   const existingReview = useMemo(() => {
     if (!reviewsData?.data?.data || !currentUserId) return undefined;

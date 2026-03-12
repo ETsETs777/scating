@@ -9,10 +9,6 @@ export interface AdvertiserRequestStatusResponse {
   createdAt?: string;
 }
 
-export const createAdvertiserRequest = async (comment: string) => {
-  return api.post<{ id: string; status: string; createdAt: string }>("advertiser/request", { comment });
-};
+export const createAdvertiserRequest = async (comment: string) => api.post<{ id: string; status: string; createdAt: string }>("advertiser/request", { comment });
 
-export const getAdvertiserRequestStatus = async () => {
-  return api.get<AdvertiserRequestStatusResponse>("advertiser/request/status");
-};
+export const getAdvertiserRequestStatus = async () => api.get<AdvertiserRequestStatusResponse>("advertiser/request/status");

@@ -11,16 +11,10 @@ export interface AdvertiserRequestItem {
   user: { fullName: string; email: string };
 }
 
-export const getAdvertiserRequests = async (status?: string) => {
-  return api.get<AdvertiserRequestItem[]>("admin/advertiser-requests", {
+export const getAdvertiserRequests = async (status?: string) => api.get<AdvertiserRequestItem[]>("admin/advertiser-requests", {
     params: status ? { status } : {}
   });
-};
 
-export const approveAdvertiserRequest = async (id: string) => {
-  return api.post<{ ok: boolean; status: string }>(`admin/advertiser-requests/${id}/approve`);
-};
+export const approveAdvertiserRequest = async (id: string) => api.post<{ ok: boolean; status: string }>(`admin/advertiser-requests/${id}/approve`);
 
-export const rejectAdvertiserRequest = async (id: string, reason: string) => {
-  return api.post<{ ok: boolean; status: string }>(`admin/advertiser-requests/${id}/reject`, { reason });
-};
+export const rejectAdvertiserRequest = async (id: string, reason: string) => api.post<{ ok: boolean; status: string }>(`admin/advertiser-requests/${id}/reject`, { reason });
