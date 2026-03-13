@@ -443,7 +443,7 @@ func (h *EventHandler) GetEvent(c *gin.Context) {
 		Longitude:         event.Longitude,
 		YandexMapLink:     event.YandexMapLink,
 		Organizer: dto.UserInfo{
-			ID:       event.Organizer.ID.String(),
+			ID:       event.OrganizerID.String(),
 			FullName: event.Organizer.FullName,
 			Email:    event.Organizer.Email,
 		},
@@ -639,6 +639,12 @@ func (h *EventHandler) CreateEvent(c *gin.Context) {
 	if shortDescription != "" && !utils.ValidateStringLength(shortDescription, 1, 500) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Краткое описание должно быть от 1 до 500 символов"})
 		return
+	}
+
+	title = utils.SanitizeUserContent(title)
+	fullDescription = utils.SanitizeUserContent(fullDescription)
+	if shortDescription != "" {
+		shortDescription = utils.SanitizeUserContent(shortDescription)
 	}
 
 	if startDate.Before(time.Now()) {
@@ -872,21 +878,21 @@ func (h *EventHandler) UpdateEvent(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Название события должно быть от 1 до 200 символов"})
 			return
 		}
-		event.Title = req.Title
+		event.Title = utils.SanitizeUserContent(req.Title)
 	}
 	if req.ShortDescription != "" {
 		if !utils.ValidateStringLength(req.ShortDescription, 1, 500) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Краткое описание должно быть от 1 до 500 символов"})
 			return
 		}
-		event.ShortDescription = req.ShortDescription
+		event.ShortDescription = utils.SanitizeUserContent(req.ShortDescription)
 	}
 	if req.FullDescription != "" {
 		if !utils.ValidateStringLength(req.FullDescription, 1, 5000) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Полное описание должно быть от 1 до 5000 символов"})
 			return
 		}
-		event.FullDescription = req.FullDescription
+		event.FullDescription = utils.SanitizeUserContent(req.FullDescription)
 	}
 	if !req.StartDate.IsZero() {
 		if req.StartDate.Before(time.Now()) {

@@ -1,8 +1,10 @@
 package dto
 
 type UpdateProfileRequest struct {
-	FullName *string `json:"fullName"` // Указатель для возможности очистки поля
-	Telegram *string `json:"telegram"` // Указатель для возможности очистки поля
+	FullName     *string  `json:"fullName"`     // Указатель для возможности очистки поля
+	Telegram     *string  `json:"telegram"`     // Указатель для возможности очистки поля
+	ImageURL     *string  `json:"imageURL"`     // URL аватара (из /upload/image)
+	InterestIds  []string `json:"interestIds"`  // ID интересов пользователя
 	// Avatar загружается как файл через multipart/form-data с полем "avatar"
 }
 

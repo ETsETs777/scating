@@ -324,8 +324,8 @@ export const UsersTab = () => {
         </div>
       </div>
 
-      <div className='bg-card text-card-foreground rounded-xl shadow-sm overflow-hidden border border-border'>
-        <table className='w-full border-collapse'>
+      <div className='bg-card text-card-foreground rounded-xl shadow-sm overflow-hidden border border-border overflow-x-auto'>
+        <table className='w-full border-collapse min-w-[600px]'>
           <thead>
             <tr>
               <th className='px-4 py-3 text-left border-b border-border bg-muted/70 font-semibold text-muted-foreground'>ФИО</th>

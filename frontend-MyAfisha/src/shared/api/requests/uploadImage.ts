@@ -10,10 +10,10 @@ export const uploadImage = async ({ params, config }: UploadImageConfig) => {
   const formData = new FormData();
   formData.append("image", params.file);
 
+  // Не указываем Content-Type — браузер сам добавит boundary для FormData
   return api.post<{ imageURL?: string; url?: string; path?: string }>("upload/image", formData, {
     ...config,
     headers: {
-      "Content-Type": "multipart/form-data",
       ...config?.headers
     }
   });

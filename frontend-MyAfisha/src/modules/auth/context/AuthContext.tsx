@@ -82,6 +82,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   useEffect(() => {
     let mounted = true;
+    const timeoutId = setTimeout(() => {
+      if (mounted) setIsLoading(false);
+    }, 3000);
+
     postRefresh()
       .then((res) => {
         if (!mounted) return;
@@ -105,10 +109,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         }
       })
       .finally(() => {
+        clearTimeout(timeoutId);
         if (mounted) setIsLoading(false);
       });
     return () => {
       mounted = false;
+      clearTimeout(timeoutId);
     };
   }, []);
 

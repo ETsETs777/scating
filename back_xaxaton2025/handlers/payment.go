@@ -85,6 +85,10 @@ func (h *PaymentHandler) CreatePayment(c *gin.Context) {
 		return
 	}
 
+	utils.AuditLog("payment_created", c,
+		zap.String("payment_id", payment.ID.String()),
+		zap.String("payment_type", string(paymentType)),
+		zap.Float64("amount", req.Amount))
 	c.JSON(http.StatusOK, dto.CreatePaymentResponse{
 		PaymentID:       payment.ID.String(),
 		ConfirmationURL: confirmationURL,
@@ -129,12 +133,11 @@ func (h *PaymentHandler) YooKassaWebhook(c *gin.Context) {
 		} `json:"object"`
 	}
 	if err := json.Unmarshal(body, &audit); err == nil {
-		h.logger.Info("Webhook получен",
+		utils.AuditLog("webhook_yookassa", c,
 			zap.String("type", audit.Type),
 			zap.String("event", audit.Event),
 			zap.String("object_id", audit.Object.ID),
-			zap.String("object_status", audit.Object.Status),
-			zap.String("client_ip", c.ClientIP()))
+			zap.String("object_status", audit.Object.Status))
 	}
 
 	if err := h.yooKassa.HandleWebhook(body); err != nil {

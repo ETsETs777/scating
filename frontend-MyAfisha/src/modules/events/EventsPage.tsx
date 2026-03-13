@@ -208,7 +208,7 @@ export const EventsPage = () => {
                       }
                     }}
                     className={cn(
-                      "flex min-w-[64px] flex-col items-center rounded-lg px-3 py-2 text-center text-sm transition",
+                      "flex min-w-[56px] sm:min-w-[64px] flex-col items-center rounded-lg px-2 sm:px-3 py-2 text-center text-sm transition touch-manipulation",
                       active
                         ? "bg-primary text-primary-foreground shadow"
                         : "bg-muted/40 hover:bg-muted"
@@ -329,17 +329,17 @@ export const EventsPage = () => {
     <div className='min-h-screen'>
       <div className='relative bg-gradient-to-b from-primary/10 via-background to-background pb-12 pt-6 overflow-hidden'>
         <StarsBackground className='h-[320px]' />
-        <div className='container relative z-10 mx-auto px-4'>
+        <div className='container relative z-10 mx-auto px-3 sm:px-4'>
           <div className='mb-8 text-center'>
             <p className='mb-2 text-sm font-medium uppercase tracking-wider text-primary'>{t("events.title")}</p>
-            <h1 className='text-4xl font-bold tracking-tight sm:text-5xl'>{t("events.nearby")}</h1>
+            <h1 className='text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl'>{t("events.nearby")}</h1>
             <p className='mt-3 max-w-2xl mx-auto text-muted-foreground'>
               {t("events.description")}
             </p>
           </div>
         </div>
       </div>
-      <div className='container mx-auto px-4 -mt-6'>
+      <div className='container mx-auto px-3 sm:px-4 -mt-6'>
       <div className='flex flex-col gap-6'>
 
         <RecommendedEvents isAuth={isAuth} />
@@ -370,8 +370,8 @@ export const EventsPage = () => {
               <div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'>
                 {filteredEvents.flatMap((event, index) => {
                   const items: ReactNode[] = [<EventCard key={event.id} event={event} />];
-                  if ((index + 1) % 12 === 0 && ads.length > 0) {
-                    const adIndex = Math.floor((index + 1) / 12 - 1) % ads.length;
+                  if ((index + 1) % 8 === 0 && ads.length > 0) {
+                    const adIndex = Math.floor((index + 1) / 8 - 1) % ads.length;
                     const ad = ads[adIndex];
                     if (ad) {
                       items.push(<AdBannerCard key={`ad-${ad.id}-${index}`} banner={ad} />);

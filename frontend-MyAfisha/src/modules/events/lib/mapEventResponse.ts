@@ -12,7 +12,7 @@ export const mapEventResponseToEvent = (response: EventResponse & { averageRatin
 
   return {
     id: response.id,
-    organizerId: response.organizer?.id,
+    organizerId: (response.organizer as { id?: string; uid?: string })?.id ?? (response.organizer as { id?: string; uid?: string })?.uid,
     title: response.title,
     shortDescription: response.shortDescription || "",
     description: response.fullDescription,

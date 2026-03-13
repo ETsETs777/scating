@@ -20,8 +20,11 @@ import { Badge } from "@shared/ui/badge";
 import { cn } from "@shared/lib/utils";
 
 import type { UserData } from "../../types";
-import { useUpdateProfileMutation } from "../../api/hooks/useUpdateProfileMutation";
-import { useUploadImageMutation } from "@shared/api/hooks/useUploadImageMutation";
+import { getImageUrl } from "@shared/lib/imageUrl";
+import {
+  useUpdateProfileMutation,
+  useUpdateProfileWithAvatarMutation
+} from "../../api/hooks/useUpdateProfileMutation";
 import { useGetInterestsQuery } from "../../api/hooks/useGetInterestsQuery";
 
 const editProfileSchema = z.object({
@@ -56,16 +59,30 @@ export const EditProfileDialog = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const updateProfileMutation = useUpdateProfileMutation();
-  const uploadImageMutation = useUploadImageMutation();
+  const updateProfileWithAvatarMutation = useUpdateProfileWithAvatarMutation();
   const { data: interestsData, isLoading: isLoadingInterests } = useGetInterestsQuery({
     options: { enabled: open }
   });
 
   useEffect(() => {
-    if (open && userData.interests) {
-      setSelectedInterests(userData.interests.map((i) => i.id));
+    if (open && userData) {
+      if (userData.interests) {
+        setSelectedInterests(userData.interests.map((i) => i.id));
+      }
+      const full = userData.fullName?.trim() || "";
+      const parts = full.split(/\s+/);
+      const first = parts[0] || "";
+      const second = parts.slice(1).join(" ") || "";
+      form.reset({
+        firstName: userData.firstName || first,
+        secondName: userData.secondName || second,
+        phone: userData.phone || "",
+        tag: userData.tag || "",
+        birthDate: userData.birthDate || ""
+      });
+      setAvatarPreview(userData.image ? (typeof userData.image === "string" ? userData.image : userData.image?.fileUrl) : null);
     }
-  }, [open, userData.interests]);
+  }, [open, userData]);
 
   const form = useForm<z.infer<typeof editProfileSchema>>({
     resolver: zodResolver(editProfileSchema),
@@ -82,20 +99,27 @@ export const EditProfileDialog = ({
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const AVATAR_FORMAT = "JPEG, PNG, GIF, WebP";
+    const AVATAR_MAX_MB = 5;
+
     if (!file.type.startsWith("image/")) {
+      const msg = `Выберите файл изображения. Формат: ${AVATAR_FORMAT}. Макс. размер: ${AVATAR_MAX_MB} МБ`;
+      console.error("[Avatar validation]", { error: "Invalid file type", fileType: file.type, requirements: { format: AVATAR_FORMAT, maxSizeMB: AVATAR_MAX_MB } });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: "Ошибка",
-        description: "Выберите файл изображения"
+        description: msg
       });
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > AVATAR_MAX_MB * 1024 * 1024) {
+      const msg = `Размер файла не должен превышать ${AVATAR_MAX_MB} МБ. Формат: ${AVATAR_FORMAT}`;
+      console.error("[Avatar validation]", { error: "File too large", fileSize: file.size, maxSizeBytes: AVATAR_MAX_MB * 1024 * 1024, format: AVATAR_FORMAT });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: "Ошибка",
-        description: "Размер файла не должен превышать 5 МБ"
+        description: msg
       });
       return;
     }
@@ -117,37 +141,22 @@ export const EditProfileDialog = ({
     try {
       setIsUploadingAvatar(!!values.avatar);
 
-      let imageUrl: string | undefined;
+      const fullName =
+        values.firstName && values.secondName
+          ? `${values.firstName} ${values.secondName}`
+          : values.firstName || values.secondName || undefined;
 
       if (values.avatar) {
-        const uploadResult = await uploadImageMutation.mutateAsync({
-          params: { file: values.avatar }
+        await updateProfileWithAvatarMutation.mutateAsync({
+          params: { file: values.avatar, fullName }
         });
-        imageUrl = uploadResult.data.url;
       }
 
-      const updateData: { fullName?: string; phone?: string; tag?: string; birthDate?: string; imageURL?: string; interestIds?: string[] } = {};
-
-      if (values.firstName && values.secondName) {
-        updateData.fullName = `${values.firstName} ${values.secondName}`;
-      } else if (values.firstName) {
-        updateData.fullName = values.firstName;
-      } else if (values.secondName) {
-        updateData.fullName = values.secondName;
-      }
-
-      if (values.phone !== undefined) {
-        updateData.phone = values.phone;
-      }
-      if (values.tag !== undefined) {
-        updateData.tag = values.tag;
-      }
-      if (values.birthDate) {
-        updateData.birthDate = values.birthDate;
-      }
-      if (imageUrl) {
-        updateData.imageURL = imageUrl;
-      }
+      const updateData: { fullName?: string; phone?: string; tag?: string; birthDate?: string; interestIds?: string[] } = {};
+      if (fullName) updateData.fullName = fullName;
+      if (values.phone !== undefined) updateData.phone = values.phone;
+      if (values.tag !== undefined) updateData.tag = values.tag;
+      if (values.birthDate) updateData.birthDate = values.birthDate;
       updateData.interestIds = selectedInterests;
 
       await updateProfileMutation.mutateAsync({
@@ -161,11 +170,19 @@ export const EditProfileDialog = ({
       onOpenChange(false);
       onSuccess?.();
     } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || "Не удалось обновить профиль";
+      const backendError = error?.response?.data?.error || error?.response?.data?.message;
+      const errorMessage = backendError || "Не удалось обновить профиль";
+      const avatarRequirements = "Аватар: формат JPEG, PNG, GIF, WebP; макс. размер 5 МБ";
+      console.error("[Profile update error]", {
+        message: errorMessage,
+        requirements: avatarRequirements,
+        status: error?.response?.status,
+        response: error?.response?.data
+      });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: "Ошибка",
-        description: errorMessage
+        description: errorMessage.includes("формат") || errorMessage.includes("размер") ? errorMessage : `${errorMessage}. ${avatarRequirements}`
       });
     } finally {
       setIsUploadingAvatar(false);
@@ -192,7 +209,7 @@ export const EditProfileDialog = ({
                 >
                   {avatarPreview ? (
                     <img
-                      src={avatarPreview}
+                      src={avatarPreview.startsWith("data:") || avatarPreview.startsWith("blob:") ? avatarPreview : getImageUrl(avatarPreview)}
                       alt='Аватар'
                       className='h-24 w-24 object-cover transition-opacity group-hover:opacity-80'
                     />

@@ -3,6 +3,7 @@ import { CheckCircle2, XCircle, Loader2, ImageIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@shared/ui/button";
+import { Tooltip } from "@shared/ui/tooltip";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
 import {
@@ -73,7 +74,7 @@ export const BannersTab = () => {
 
   return (
     <div className='space-y-6'>
-      <div className='flex items-center justify-between'>
+      <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
         <div className='flex items-center gap-3'>
           <div className='rounded-xl bg-primary/20 p-3'>
             <ImageIcon className='h-8 w-8 text-primary' />
@@ -83,17 +84,26 @@ export const BannersTab = () => {
             <p className='text-sm text-muted-foreground'>{t("admin.banners.subtitle")}</p>
           </div>
         </div>
-        <div className='flex gap-2 flex-wrap'>
-          {["pending_review", "approved", "active", "rejected"].map((s) => (
-            <Button
-              key={s}
-              variant={statusFilter === s ? "default" : "outline"}
-              size='sm'
-              onClick={() => setStatusFilter(s)}
-            >
-              {statusKeys[s] ? t(statusKeys[s]) : s}
-            </Button>
-          ))}
+        <div className='flex flex-wrap gap-2'>
+          {["pending_review", "approved", "active", "rejected"].map((s) => {
+            const tooltip =
+              s === "approved"
+                ? t("admin.banners.approvedTooltip", "Одобрено модератором, ожидает оплаты")
+                : s === "active"
+                  ? t("admin.banners.activeTooltip", "Оплачено, показывается в ленте")
+                  : undefined;
+            return (
+              <Button
+                key={s}
+                variant={statusFilter === s ? "default" : "outline"}
+                size='sm'
+                onClick={() => setStatusFilter(s)}
+                title={tooltip}
+              >
+                {statusKeys[s] ? t(statusKeys[s]) : s}
+              </Button>
+            );
+          })}
         </div>
       </div>
 
@@ -121,8 +131,24 @@ export const BannersTab = () => {
                     (e.target as HTMLImageElement).style.display = "none";
                   }}
                 />
-                <div className='absolute right-2 top-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium'>
-                  {statusKeys[b.status] ? t(statusKeys[b.status]) : b.status}
+                <div className='absolute right-2 top-2'>
+                  {(b.status === "approved" || b.status === "active") ? (
+                    <Tooltip
+                      content={
+                        b.status === "approved"
+                          ? t("admin.banners.approvedTooltip", "Одобрено модератором, ожидает оплаты")
+                          : t("admin.banners.activeTooltip", "Оплачено, показывается в ленте")
+                      }
+                    >
+                      <div className='rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium'>
+                        {statusKeys[b.status] ? t(statusKeys[b.status]) : b.status}
+                      </div>
+                    </Tooltip>
+                  ) : (
+                    <div className='rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium'>
+                      {statusKeys[b.status] ? t(statusKeys[b.status]) : b.status}
+                    </div>
+                  )}
                 </div>
               </div>
               <CardHeader className='pb-2'>

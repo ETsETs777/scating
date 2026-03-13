@@ -82,9 +82,12 @@ export const SignUpPage = () => {
     !form.formState.dirtyFields.password;
 
   return (
-    <Card className='m-auto w-full max-w-sm'>
-      <CardHeader>
-        <CardTitle className='text-xl'>Регистрация</CardTitle>
+    <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
+      <CardHeader className='space-y-1'>
+        <div className='mb-2 flex items-center justify-center'>
+          <img src='/favicon.svg' alt='MyAfisha' className='h-12 w-12' />
+        </div>
+        <CardTitle className='text-center text-xl'>Регистрация</CardTitle>
         <CardDescription>Введите свои данные для создания учетной записи</CardDescription>
       </CardHeader>
       <CardContent>

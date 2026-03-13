@@ -154,7 +154,7 @@ export const EmailVerifyPage = () => {
 
   if (!email) {
     return (
-      <Card className='m-auto w-full max-w-sm'>
+      <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
         <CardContent className='pt-6'>
           <p className='text-center text-sm text-muted-foreground'>
             Электронная почта не указана. Пожалуйста, начните регистрацию заново.
@@ -168,9 +168,12 @@ export const EmailVerifyPage = () => {
   }
 
   return (
-    <Card className='m-auto w-full max-w-sm'>
-      <CardHeader>
-        <CardTitle className='text-xl'>Подтверждение почты</CardTitle>
+    <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
+      <CardHeader className='space-y-1'>
+        <div className='mb-2 flex items-center justify-center'>
+          <img src='/favicon.svg' alt='MyAfisha' className='h-12 w-12' />
+        </div>
+        <CardTitle className='text-center text-xl'>Подтверждение почты</CardTitle>
         <CardDescription>
           Введите код подтверждения, отправленный на {email}
         </CardDescription>

@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { CheckCircle2, XCircle, Loader2, Megaphone } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Megaphone, MessageCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-
 import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Input } from "@shared/ui/input";
@@ -14,6 +13,7 @@ import {
 } from "@shared/ui/dialog";
 import { getAdvertiserRequests, approveAdvertiserRequest, rejectAdvertiserRequest } from "../api/requests/getAdvertiserRequests";
 import type { AdvertiserRequestItem } from "../api/requests/getAdvertiserRequests";
+import { QuickMessageDialog } from "@modules/messages/ui/QuickMessageDialog";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@shared/lib/hooks/use-toast";
 
@@ -22,6 +22,7 @@ export const AdvertiserRequestsTab = () => {
   const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<string>("pending");
   const [rejectModal, setRejectModal] = useState<{ open: boolean; item: AdvertiserRequestItem | null }>({ open: false, item: null });
+  const [messageModal, setMessageModal] = useState<{ open: boolean; item: AdvertiserRequestItem | null }>({ open: false, item: null });
   const [rejectReason, setRejectReason] = useState("");
 
   const { data, isLoading } = useQuery({
@@ -121,6 +122,16 @@ export const AdvertiserRequestsTab = () => {
                   >
                     {req.status === "pending" ? t("admin.requests.statusPending") : req.status === "approved" ? t("admin.requests.statusApproved") : t("admin.requests.statusRejected")}
                   </span>
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    className='gap-1'
+                    onClick={() => setMessageModal({ open: true, item: req })}
+                    title={t("admin.requests.messageHint")}
+                  >
+                    <MessageCircle className='h-4 w-4' />
+                    {t("admin.requests.message")}
+                  </Button>
                   {req.status === "pending" && (
                     <>
                       <Button
@@ -155,6 +166,16 @@ export const AdvertiserRequestsTab = () => {
         </div>
       )}
 
+      {messageModal.item && (
+        <QuickMessageDialog
+          open={messageModal.open}
+          onClose={() => setMessageModal({ open: false, item: null })}
+          receiverId={messageModal.item.userId}
+          receiverName={messageModal.item.user?.fullName || messageModal.item.user?.email || "Пользователь"}
+          title={t("admin.requests.messageToUser")}
+          successDescription={t("admin.requests.messageSent")}
+        />
+      )}
       <Dialog open={rejectModal.open} onOpenChange={(o) => !o && setRejectModal({ open: false, item: null })}>
         <DialogContent>
           <DialogHeader>

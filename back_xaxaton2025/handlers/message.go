@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"bekend/database"
@@ -204,6 +205,18 @@ func (h *MessageHandler) SendMessage(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Неверный формат ID получателя"})
 		return
 	}
+
+	content := strings.TrimSpace(req.Content)
+	if content == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Сообщение не может быть пустым"})
+		return
+	}
+	if !utils.ValidateStringLength(content, 1, 2000) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Сообщение не должно превышать 2000 символов"})
+		return
+	}
+	content = utils.SanitizeUserContent(content)
+
 	receiverID, _ := uuid.Parse(req.ReceiverID)
 
 	if receiverID == myID {
@@ -224,7 +237,7 @@ func (h *MessageHandler) SendMessage(c *gin.Context) {
 	msg := models.Message{
 		SenderID:   myID,
 		ReceiverID: receiverID,
-		Content:    req.Content,
+		Content:    content,
 	}
 	if err := database.DB.Create(&msg).Error; err != nil {
 		h.logger.Error("Ошибка сохранения сообщения", zap.Error(err))

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"bekend/database"
+	"bekend/dto"
 	"bekend/models"
 	"bekend/utils"
 
@@ -132,11 +133,55 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 	}
 
 	updated := false
-
 	fullName := c.PostForm("fullName")
+	telegram := c.PostForm("telegram")
+
+	// Поддержка JSON (frontend: upload image -> updateProfile с imageURL)
+	var jsonReq dto.UpdateProfileRequest
+	contentType := c.Request.Header.Get("Content-Type")
+	if strings.Contains(contentType, "application/json") {
+		if err := c.ShouldBindJSON(&jsonReq); err != nil {
+			h.logger.Warn("UpdateProfile: не удалось распарсить JSON", zap.Error(err), zap.String("contentType", contentType))
+		} else {
+			if jsonReq.FullName != nil && *jsonReq.FullName != "" {
+				fullName = *jsonReq.FullName
+			}
+			if jsonReq.Telegram != nil {
+				telegram = strings.TrimSpace(*jsonReq.Telegram)
+			}
+			if jsonReq.ImageURL != nil && *jsonReq.ImageURL != "" {
+				url := strings.TrimSpace(*jsonReq.ImageURL)
+				if strings.HasPrefix(url, "/uploads/") {
+					user.AvatarURL = url
+					updated = true
+				}
+			}
+			if jsonReq.InterestIds != nil {
+				if err := database.DB.Where("user_id = ?", userID).Delete(&models.UserInterest{}).Error; err != nil {
+					h.logger.Warn("Ошибка удаления старых интересов", zap.Error(err))
+				}
+				for _, idStr := range jsonReq.InterestIds {
+					idStr = strings.TrimSpace(idStr)
+					if idStr == "" || !utils.ValidateUUID(idStr) {
+						continue
+					}
+					interestID, _ := uuid.Parse(idStr)
+					var interest models.Interest
+					if database.DB.Where("id = ?", interestID).First(&interest).Error != nil {
+						continue
+					}
+					ui := models.UserInterest{UserID: userID, InterestID: interestID, Weight: 5}
+					if database.DB.Create(&ui).Error == nil {
+						updated = true
+					}
+				}
+				updated = true
+			}
+		}
+	}
 	if fullName != "" {
-		if !utils.ValidateFullName(fullName) {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "ФИО должно содержать только русские буквы"})
+		if !utils.ValidateFullNameFlexible(fullName) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ФИО должно содержать только буквы и пробелы"})
 			return
 		}
 		if !utils.ValidateStringLength(fullName, utils.MinFullNameLength, utils.MaxFullNameLength) {
@@ -147,7 +192,6 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 		updated = true
 	}
 
-	telegram := c.PostForm("telegram")
 	if telegram != "" {
 		telegramValue := telegram
 		if len(telegramValue) > 0 && telegramValue[0] == '@' {

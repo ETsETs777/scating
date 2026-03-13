@@ -5,10 +5,10 @@ import { Button } from "@shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@shared/ui/card";
 
 export const NotFoundPage = () => (
-    <div className='flex min-h-screen items-center justify-center'>
+    <div className='flex min-h-screen items-center justify-center p-4'>
       <Card className='w-full max-w-md'>
         <CardHeader className='text-center'>
-          <CardTitle className='text-6xl font-bold'>404</CardTitle>
+          <CardTitle className='text-5xl sm:text-6xl font-bold'>404</CardTitle>
           <CardDescription className='text-lg'>Страница не найдена</CardDescription>
         </CardHeader>
         <CardContent className='space-y-4 text-center'>

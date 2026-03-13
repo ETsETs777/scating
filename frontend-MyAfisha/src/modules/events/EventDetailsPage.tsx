@@ -14,6 +14,7 @@ import { AverageRating } from "./ui/AverageRating";
 import { ReviewForm } from "./ui/ReviewForm";
 import { ReviewsList } from "./ui/ReviewsList";
 import { PromotionDialog } from "@modules/promotion/ui/PromotionDialog";
+import { QuickMessageDialog } from "@modules/messages/ui/QuickMessageDialog";
 
 import { useAuth } from "@modules/auth/context/AuthContext";
 import { Breadcrumbs } from "@shared/ui/Breadcrumbs";
@@ -50,6 +51,7 @@ export const EventDetailsPage = () => {
   const { isAuth } = useAuth();
   const [isLeaveDialogOpen, setIsLeaveDialogOpen] = useState(false);
   const [isPromotionDialogOpen, setIsPromotionDialogOpen] = useState(false);
+  const [isQuickMessageOpen, setIsQuickMessageOpen] = useState(false);
 
   const { data: profileData } = useGetProfileQuery({
     options: {
@@ -198,7 +200,7 @@ export const EventDetailsPage = () => {
 
   if (loading) {
     return (
-      <div className='container mx-auto px-4 py-8'>
+      <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
         <div className='h-6 w-32 animate-pulse rounded bg-muted' />
         <div className='mt-6 grid gap-6 md:grid-cols-3'>
           <div className='aspect-video w-full animate-pulse rounded-xl bg-muted md:col-span-2' />
@@ -210,7 +212,7 @@ export const EventDetailsPage = () => {
 
   if (!event) {
     return (
-      <div className='container mx-auto px-4 py-8'>
+      <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
         <Link
           to='/'
           className='inline-flex items-center gap-2 text-sm text-primary hover:underline'
@@ -239,7 +241,7 @@ export const EventDetailsPage = () => {
   };
 
   return (
-    <div className='container mx-auto px-4 py-8'>
+    <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
       <Breadcrumbs
         items={[
           { label: "Афиша", href: "/" },
@@ -247,7 +249,7 @@ export const EventDetailsPage = () => {
         ]}
         className="mb-4"
       />
-      <div className='mb-6 flex items-center justify-between gap-4'>
+      <div className='mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3'>
         <Link
           to='/'
           className='inline-flex items-center gap-2 text-sm text-primary hover:underline'
@@ -265,7 +267,7 @@ export const EventDetailsPage = () => {
             <img
               src={event.imageUrl || "/placeholder.svg"}
               alt={event.title}
-              className='h-80 w-full object-cover'
+              className='h-48 sm:h-64 md:h-80 w-full object-cover'
             />
           </div>
           <div className='rounded-xl border bg-card p-6 flex-1 flex flex-col'>
@@ -316,7 +318,7 @@ export const EventDetailsPage = () => {
                 </p>
               </div>
             </div>
-            {event.organizerId && eventData?.data?.organizer && !event.isOrganizer && (
+            {event.organizerId && (
               <div className='flex items-center justify-between gap-2 pt-2 border-t'>
                 <div>
                   <p className='font-medium text-foreground mb-0.5'>Организатор</p>
@@ -324,22 +326,36 @@ export const EventDetailsPage = () => {
                     to={`/profile/${event.organizerId}`}
                     className='text-sm text-primary hover:underline'
                   >
-                    {(eventData.data.organizer as { fullName?: string; name?: string }).fullName ||
-                      (eventData.data.organizer as { fullName?: string; name?: string }).name ||
+                    {(eventData?.data?.organizer as { fullName?: string; name?: string })?.fullName ||
+                      (eventData?.data?.organizer as { fullName?: string; name?: string })?.name ||
                       "Организатор"}
                   </Link>
                 </div>
-                {isAuth && (
-                  <Button
-                    variant='outline'
-                    size='sm'
-                    className='gap-1'
-                    onClick={() => navigate(`${PATHS.MESSAGES}?userId=${event.organizerId}`)}
-                    aria-label="Написать организатору"
-                  >
-                    <MessageCircle className='h-4 w-4' />
-                    Написать
-                  </Button>
+                {!event.isOrganizer && (
+                  isAuth ? (
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      className='gap-1'
+                      onClick={() => setIsQuickMessageOpen(true)}
+                      aria-label="Написать организатору"
+                    >
+                      <MessageCircle className='h-4 w-4' />
+                      Написать
+                    </Button>
+                  ) : (
+                    <Button
+                      variant='outline'
+                      size='sm'
+                      className='gap-1'
+                      asChild
+                    >
+                      <Link to={`${PATHS.SIGNIN}?redirect=${encodeURIComponent(`/events/${event.id}`)}`}>
+                        <MessageCircle className='h-4 w-4' />
+                        Войти, чтобы написать
+                      </Link>
+                    </Button>
+                  )
                 )}
               </div>
             )}
@@ -540,6 +556,18 @@ export const EventDetailsPage = () => {
         open={isPromotionDialogOpen}
         onClose={() => setIsPromotionDialogOpen(false)}
       />
+      {event.organizerId && (
+        <QuickMessageDialog
+          open={isQuickMessageOpen}
+          onClose={() => setIsQuickMessageOpen(false)}
+          receiverId={event.organizerId}
+          receiverName={
+            (eventData?.data?.organizer as { fullName?: string; name?: string })?.fullName ||
+            (eventData?.data?.organizer as { fullName?: string; name?: string })?.name ||
+            "Организатор"
+          }
+        />
+      )}
       <Dialog open={isLeaveDialogOpen} onOpenChange={setIsLeaveDialogOpen}>
         <DialogContent>
           <DialogHeader>

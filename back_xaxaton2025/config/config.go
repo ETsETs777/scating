@@ -64,13 +64,13 @@ func LoadConfig() {
 		EmailUser:    getEnv("EMAIL_USER", ""),
 		EmailPassword: getEnv("EMAIL_PASSWORD", ""),
 		EmailFrom:    getEnv("EMAIL_FROM", ""),
-		FrontendURL:  getEnv("FRONTEND_URL", "http://localhost:5173"),
+		FrontendURL:  getEnv("FRONTEND_URL", "http://localhost:5174"),
 		YandexClientID:     getEnv("YANDEX_CLIENT_ID", ""),
 		YandexClientSecret: getEnv("YANDEX_CLIENT_SECRET", ""),
 		YandexRedirectURI:  getEnv("YANDEX_REDIRECT_URI", "http://localhost:8081/api/auth/yandex/callback"),
 		FakeYandexAuth:     getEnv("FAKE_YANDEX_AUTH", "false") == "true",
 		YandexGeocoderAPIKey: getEnv("YANDEX_GEOCODER_API_KEY", ""),
-		CORSAllowOrigins:   getEnv("CORS_ALLOW_ORIGINS", "http://localhost:5173"),
+		CORSAllowOrigins:   getEnv("CORS_ALLOW_ORIGINS", "http://localhost:5174"),
 		YooKassaShopID:     getEnv("YOOKASSA_SHOP_ID", ""),
 		YooKassaSecretKey:  getEnv("YOOKASSA_SECRET_KEY", ""),
 		BackendURL:         getEnv("BACKEND_URL", "http://localhost:8081"),
@@ -93,7 +93,7 @@ func LoadConfig() {
 	AppConfig.JWTRefreshExpiration = refreshDuration
 
 	AppConfig.CookieSecure = getEnv("COOKIE_SECURE", "false") == "true"
-	AppConfig.CookieSameSite = getEnv("COOKIE_SAME_SITE", "lax")
+	AppConfig.CookieSameSite = getEnv("COOKIE_SAME_SITE", getDefaultCookieSameSite())
 
 	port := getEnv("EMAIL_PORT", "465")
 	AppConfig.EmailPort = parseInt(port, 465)
@@ -108,6 +108,14 @@ func getEnv(key, defaultValue string) string {
 		return value
 	}
 	return defaultValue
+}
+
+// getDefaultCookieSameSite — в production рекомендуем strict для CSRF
+func getDefaultCookieSameSite() string {
+	if getEnv("APP_ENV", "development") == "production" {
+		return "strict"
+	}
+	return "lax"
 }
 
 // getDBSSLMode — sslmode для PostgreSQL: в production по умолчанию require

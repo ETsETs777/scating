@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@modules/auth/context/AuthContext";
 import { PATHS } from "@shared/constants";
+import { useGetConversationsQuery } from "@modules/messages/api/hooks/useGetConversationsQuery";
 import { LanguageSwitcher } from "@shared/ui/language-switcher";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
@@ -33,6 +34,12 @@ export const MainLayout = () => {
   
   const userRole = profileData?.data?.role?.toLowerCase();
   const isAdmin = isAuth && (userRole === "admin" || userRole === "администратор");
+
+  const { data: convData } = useGetConversationsQuery({
+    options: { enabled: isAuth }
+  });
+  const totalUnread =
+    (convData?.data ?? []).reduce((sum: number, c: { unreadCount?: number }) => sum + (c.unreadCount ?? 0), 0) || 0;
 
   useEffect(() => {
     const urlSearch = searchParams.get("search") || "";
@@ -69,37 +76,28 @@ export const MainLayout = () => {
     <div className='flex min-h-screen flex-col'>
       {!isAdminRoute && (
         <header className='sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60'>
-          <div className='container mx-auto flex h-16 items-center justify-between gap-4 px-4'>
-            <div className='flex flex-shrink-0 items-center gap-4 lg:gap-6'>
-              <Link to='/' className='flex items-center gap-2 transition hover:opacity-90'>
-                <span className='text-2xl font-bold text-primary'>myAfisha</span>
+          <div className='container mx-auto flex h-14 sm:h-16 items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4'>
+            <div className='flex min-w-0 flex-shrink-0 items-center gap-2 sm:gap-4 lg:gap-6'>
+              <Link to='/' className='flex items-center gap-2 transition hover:opacity-90 shrink-0'>
+                <span className='text-xl sm:text-2xl font-bold text-primary'>myAfisha</span>
               </Link>
               {isAuth && (
                 <nav className='hidden items-center gap-2 sm:flex'>
-                  <Button asChild variant='ghost' className='gap-2'>
-                    <Link to={PATHS.PROFILE} className='flex items-center gap-2'>
-                      {getAvatarUrl(profileData?.data) ? (
-                        <img
-                          src={getImageUrl(getAvatarUrl(profileData?.data)!)}
-                          alt=''
-                          className='h-8 w-8 rounded-full object-cover'
-                        />
-                      ) : (
-                        <User className='h-4 w-4' />
-                      )}
-                      {t("nav.profile")}
-                    </Link>
-                  </Button>
                   <Button asChild variant='ghost' className='gap-2'>
                     <Link to={PATHS.TICKETS}>
                       <Ticket className='h-4 w-4' />
                       {t("nav.myEvents")}
                     </Link>
                   </Button>
-                  <Button asChild variant='ghost' className='gap-2'>
-                    <Link to={PATHS.MESSAGES}>
+                  <Button asChild variant='ghost' className='gap-2 relative'>
+                    <Link to={PATHS.MESSAGES} className='flex items-center gap-2'>
                       <MessageCircle className='h-4 w-4' />
                       {t("nav.messages")}
+                      {totalUnread > 0 && (
+                        <span className='absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-destructive-foreground'>
+                          {totalUnread > 99 ? "99+" : totalUnread}
+                        </span>
+                      )}
                     </Link>
                   </Button>
                   {isAdmin && (
@@ -133,10 +131,24 @@ export const MainLayout = () => {
                 />
               </div>
             )}
-            <div className='flex flex-shrink-0 items-center gap-4'>
+            <div className='flex flex-shrink-0 items-center gap-2 sm:gap-4'>
               {isAuth ? (
                 <>
                   <div className='hidden items-center gap-4 sm:flex'>
+                    <Button asChild variant='ghost' className='gap-2'>
+                      <Link to={PATHS.PROFILE} className='flex items-center gap-2'>
+                        {getAvatarUrl(profileData?.data) ? (
+                          <img
+                            src={getImageUrl(getAvatarUrl(profileData?.data)!)}
+                            alt=''
+                            className='h-8 w-8 rounded-full object-cover'
+                          />
+                        ) : (
+                          <User className='h-4 w-4' />
+                        )}
+                        {t("nav.profile")}
+                      </Link>
+                    </Button>
                     <LanguageSwitcher />
                     <LogoutButton />
                     <ThemeToggle />

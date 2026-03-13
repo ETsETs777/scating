@@ -22,7 +22,7 @@ export const UserProfilePage = () => {
 
   if (isPending) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
         <p className="text-muted-foreground">Загрузка...</p>
       </div>
     );
@@ -30,7 +30,7 @@ export const UserProfilePage = () => {
 
   if (error || !user) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
         <p className="text-muted-foreground">Пользователь не найден</p>
         <Link to="/" className="mt-4 inline-block text-primary hover:underline">
           На главную
@@ -40,7 +40,7 @@ export const UserProfilePage = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
       <Card className="max-w-md mx-auto">
         <CardContent className="pt-6">
           <div className="flex flex-col items-center gap-4">

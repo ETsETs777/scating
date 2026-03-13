@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { z } from "zod";
 
 import { PATHS } from "@shared/constants";
@@ -14,6 +14,8 @@ import type { signInMailSchema } from "./lib/signInMailSchema";
 export const SignInPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect") || location.state?.pathname || "/";
   const { setAuth } = useAuth();
 
   const { mutateAsync, isPending } = usePostLoginMutation({
@@ -29,7 +31,7 @@ export const SignInPage = () => {
             email: user.email ?? "",
             role: user.role ?? ""
           });
-          navigate(location.state?.pathname || "/");
+          navigate(redirectTo, { replace: true });
         } else {
           toast({
             className: "bg-red-800 text-white hover:bg-red-700",
@@ -58,9 +60,12 @@ export const SignInPage = () => {
   };
 
   return (
-    <Card className='m-auto w-full max-w-sm'>
-      <CardHeader>
-        <CardTitle className='text-2xl'>Вход</CardTitle>
+    <Card className='relative z-10 w-full border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
+      <CardHeader className='space-y-1'>
+        <div className='mb-2 flex items-center justify-center'>
+          <img src='/favicon.svg' alt='MyAfisha' className='h-12 w-12' />
+        </div>
+        <CardTitle className='text-center text-2xl'>Вход</CardTitle>
       </CardHeader>
       <CardContent>
         <EmailForm onSubmit={onSubmit} isPending={isPending} />

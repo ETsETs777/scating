@@ -39,18 +39,27 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 		return
 	}
 
-	if file.Size > 10*1024*1024 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Размер файла не должен превышать 10MB"})
+	const maxSizeMB = 10
+	if file.Size > int64(maxSizeMB*1024*1024) {
+		errMsg := fmt.Sprintf("Размер файла не должен превышать %d МБ. Предпочтительные форматы: JPEG, PNG, GIF, WebP", maxSizeMB)
+		h.logger.Warn("Загрузка аватара: превышен размер",
+			zap.String("filename", file.Filename),
+			zap.Int64("size", file.Size),
+			zap.String("maxSizeMB", fmt.Sprintf("%d", maxSizeMB)),
+			zap.String("allowedFormats", "jpg, jpeg, png, gif, webp"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
 		return
 	}
 
 	if file.Size == 0 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Файл пустой"})
+		errMsg := "Файл пустой. Минимальный размер: 1 байт. Предпочтительные форматы: JPEG, PNG, GIF, WebP"
+		h.logger.Warn("Загрузка аватара: пустой файл", zap.String("filename", file.Filename))
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
 		return
 	}
 
 	ext := strings.ToLower(filepath.Ext(file.Filename))
-	allowedExts := []string{".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"}
+	allowedExts := []string{".jpg", ".jpeg", ".png", ".gif", ".webp"}
 	allowed := false
 	for _, e := range allowedExts {
 		if ext == e {
@@ -60,7 +69,13 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 	}
 
 	if !allowed {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Недопустимый формат файла. Разрешены: jpg, jpeg, png, gif, webp, svg"})
+		errMsg := "Недопустимый формат файла. Предпочтительные форматы: JPEG, PNG, GIF, WebP. Максимальный размер: 10 МБ"
+		h.logger.Warn("Загрузка аватара: недопустимое расширение",
+			zap.String("filename", file.Filename),
+			zap.String("extension", ext),
+			zap.String("allowedFormats", "jpg, jpeg, png, gif, webp"),
+			zap.String("maxSizeMB", "10"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
 		return
 	}
 
@@ -81,12 +96,14 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 	
 	validImage := h.isValidImageFile(buffer, mimeType, ext)
 	if !validImage {
-		h.logger.Warn("Попытка загрузки недопустимого файла",
+		errMsg := "Недопустимый тип файла. Предпочтительные форматы: JPEG, PNG, GIF, WebP. Максимальный размер: 10 МБ"
+		h.logger.Warn("Загрузка аватара: недопустимый MIME или содержимое",
 			zap.String("mimeType", mimeType),
 			zap.String("extension", ext),
 			zap.String("filename", file.Filename),
-		)
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Недопустимый тип файла. Файл должен быть изображением (JPEG, PNG, GIF, WebP)"})
+			zap.String("allowedFormats", "JPEG, PNG, GIF, WebP"),
+			zap.String("maxSizeMB", "10"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": errMsg})
 		return
 	}
 
@@ -124,14 +141,7 @@ func (h *UploadHandler) UploadImage(c *gin.Context) {
 
 func (h *UploadHandler) isValidImageFile(buffer []byte, mimeType string, ext string) bool {
 	extLower := strings.ToLower(ext)
-	
-	if extLower == ".svg" {
-		svgMagic := []byte("<svg")
-		svgMagicAlt := []byte("<?xml")
-		svgContent := strings.ToLower(string(buffer[:min(len(buffer), 100)]))
-		return bytes.HasPrefix(buffer, svgMagic) || bytes.HasPrefix(buffer, svgMagicAlt) || strings.Contains(svgContent, "<svg")
-	}
-
+	// SVG исключён: может содержать скрипты (XSS)
 	allowedMimeTypes := []string{
 		"image/jpeg",
 		"image/png",

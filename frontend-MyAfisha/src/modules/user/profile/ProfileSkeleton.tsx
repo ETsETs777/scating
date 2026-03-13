@@ -4,7 +4,7 @@ import { cn } from "@shared/lib/utils";
 const skeletonClass = "rounded bg-muted animate-pulse";
 
 export const ProfileSkeleton = () => (
-  <div className="container mx-auto px-4 py-8">
+  <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
     <div className="flex flex-col gap-6 md:flex-row md:items-start">
       <Card className="w-full md:w-80 flex-shrink-0">
         <CardHeader className="flex flex-col items-center gap-4 pb-2">

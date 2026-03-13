@@ -291,6 +291,7 @@
     "selectPlan": "Tarif wählen",
     "pricePer1000": "pro 1000 Anzeigen",
     "adLabel": "Werbung",
+    "clickToOpen": "Link öffnen",
     "paused": "Pausiert"
   },
   "advertiserRequest": {
@@ -347,6 +348,10 @@
       "empty": "Keine Anträge ausstehend",
       "approve": "Genehmigen",
       "reject": "Ablehnen",
+      "message": "Nachricht",
+      "messageHint": "Dem Benutzer schreiben, um Fragen zu klären",
+      "messageToUser": "Benutzer schreiben",
+      "messageSent": "Der Benutzer erhält Ihre Nachricht",
       "reasonPlaceholder": "Ablehnungsgrund...",
       "user": "Benutzer",
       "comment": "Kommentar",
@@ -377,7 +382,9 @@
       "approvedToast": "Banner genehmigt",
       "rejectedToast": "Banner abgelehnt",
       "approveError": "Genehmigung fehlgeschlagen",
-      "rejectError": "Ablehnung fehlgeschlagen"
+      "rejectError": "Ablehnung fehlgeschlagen",
+      "approvedTooltip": "Vom Moderator genehmigt, Zahlung ausstehend",
+      "activeTooltip": "Bezahlt, wird in der Feed angezeigt"
     },
     "events": {
       "title": "Veranstaltungsverwaltung",
@@ -468,6 +475,7 @@
     "avatarUpdated": "Avatar aktualisiert",
     "avatarUpdatedDesc": "Profilbild erfolgreich hochgeladen",
     "avatarError": "Avatar konnte nicht hochgeladen werden",
+    "avatarHint": "Format: JPEG, PNG, GIF, WebP. Max 5 MB",
     "selectImage": "Bilddatei auswählen",
     "fileTooBig": "Dateigröße darf 5 MB nicht überschreiten",
     "linkCopied": "Link kopiert",

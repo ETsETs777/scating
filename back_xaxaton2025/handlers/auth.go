@@ -382,6 +382,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
+	utils.AuditLog("login_success", c, zap.String("email", user.Email), zap.String("user_id", user.ID.String()))
 	ipAddress := c.ClientIP()
 	go h.emailService.SendLoginNotification(user.Email, user.FullName, ipAddress)
 
@@ -408,6 +409,10 @@ func (h *AuthHandler) Logout(c *gin.Context) {
 	refreshValue, err := c.Cookie(utils.RefreshCookieName)
 	if err == nil && refreshValue != "" {
 		tokenHash := utils.HashRefreshToken(refreshValue)
+		var rt models.RefreshToken
+		if database.DB.Where("token_hash = ?", tokenHash).First(&rt).Error == nil {
+			utils.AuditLog("logout", c, zap.String("user_id", rt.UserID.String()))
+		}
 		database.DB.Where("token_hash = ?", tokenHash).Delete(&models.RefreshToken{})
 	}
 	utils.ClearRefreshCookie(c)
@@ -534,6 +539,7 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 	passwordReset.Used = true
 	database.DB.Save(&passwordReset)
 
+	utils.AuditLog("password_reset_success", c, zap.String("email", user.Email), zap.String("user_id", user.ID.String()))
 	go func() {
 		if err := h.emailService.SendPasswordChangedNotification(user.Email); err != nil {
 			h.logger.Error("Ошибка отправки уведомления о смене пароля", zap.String("email", user.Email), zap.Error(err))

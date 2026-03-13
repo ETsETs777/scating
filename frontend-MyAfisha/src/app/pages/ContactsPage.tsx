@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@shared/ui/card";
 import { Button } from "@shared/ui/button";
 
 export const ContactsPage = () => (
-    <div className='container mx-auto px-4 py-8'>
+    <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
       <div className='mb-6'>
         <h1 className='text-3xl font-bold'>Контакты</h1>
         <p className='text-muted-foreground mt-2'>Свяжитесь с нами любым удобным способом</p>

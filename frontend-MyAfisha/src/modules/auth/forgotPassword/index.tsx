@@ -59,8 +59,11 @@ export const ForgotPasswordPage = () => {
   };
 
   return (
-    <Card className='m-auto w-full max-w-sm'>
-      <CardHeader>
+    <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
+      <CardHeader className='space-y-1'>
+        <div className='mb-2 flex items-center justify-center'>
+          <img src='/favicon.svg' alt='MyAfisha' className='h-12 w-12' />
+        </div>
         <CardTitle className='text-xl'>Восстановление пароля</CardTitle>
         <CardDescription>
           Введите электронную почту, на которую будет отправлена ссылка для сброса пароля

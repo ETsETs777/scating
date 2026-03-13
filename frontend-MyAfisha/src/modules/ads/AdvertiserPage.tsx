@@ -143,7 +143,7 @@ export const AdvertiserPage = () => {
   return (
     <div className='min-h-screen'>
       <div className='bg-gradient-to-b from-primary/10 via-background to-background pb-8 pt-6'>
-        <div className='container mx-auto px-4'>
+        <div className='container mx-auto px-3 sm:px-4'>
           <div className='mb-6 flex items-center gap-3'>
             <div className='rounded-xl bg-primary/20 p-3'>
               <Megaphone className='h-8 w-8 text-primary' />
@@ -193,7 +193,7 @@ export const AdvertiserPage = () => {
         </div>
       </div>
 
-      <div className='container mx-auto px-4 -mt-4'>
+      <div className='container mx-auto px-3 sm:px-4 -mt-4'>
         <div className='mb-8 flex items-center justify-between'>
           <div>
             <h2 className='text-xl font-semibold'>{t("ads.myBanners")}</h2>

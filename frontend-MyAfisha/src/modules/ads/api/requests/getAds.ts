@@ -17,8 +17,8 @@ export const getAds = async () => {
   return res;
 };
 
-export const recordAdImpression = (id: string) =>
-  api.post(`ads/${id}/impression`);
+export const recordAdImpression = (id: string, sessionId?: string) =>
+  api.post(`ads/${id}/impression`, sessionId ? { sessionId } : {});
 
 export const recordAdClick = (id: string) =>
   api.post(`ads/${id}/click`);

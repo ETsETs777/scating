@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
+	"time"
 
 	"bekend/database"
 	"bekend/models"
@@ -11,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
+	"gorm.io/gorm"
 )
 
 type AdBannerHandler struct {
@@ -116,10 +119,16 @@ func (h *AdBannerHandler) GetMyBanners(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// ImpressionRequest — тело запроса на запись показа
+type ImpressionRequest struct {
+	SessionID string `json:"sessionId"`
+}
+
 // RecordImpression godoc
 // @Summary Записать показ баннера
 // @Tags Реклама
 // @Param id path string true "ID баннера"
+// @Param body body ImpressionRequest false "sessionId для дедупликации"
 // @Success 200
 // @Router /ads/{id}/impression [post]
 func (h *AdBannerHandler) RecordImpression(c *gin.Context) {
@@ -136,40 +145,97 @@ func (h *AdBannerHandler) RecordImpression(c *gin.Context) {
 		return
 	}
 
-	banner.Impressions++
-	if banner.Impressions >= banner.TargetImpressions {
-		banner.Status = models.AdBannerStatusFinished
+	fingerprint := c.ClientIP() + "|" + c.GetHeader("User-Agent")
+	var req ImpressionRequest
+	if c.ShouldBindJSON(&req) == nil && req.SessionID != "" {
+		fingerprint = req.SessionID
 	}
-	if err := database.DB.Save(&banner).Error; err != nil {
+
+	cutoff := time.Now().Add(-24 * time.Hour)
+	var existing models.AdImpression
+	if err := database.DB.Where("banner_id = ? AND fingerprint = ? AND created_at > ?", id, fingerprint, cutoff).First(&existing).Error; err == nil {
+		c.JSON(http.StatusOK, gin.H{"ok": true, "duplicate": true})
+		return
+	}
+
+	if err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&models.AdImpression{BannerID: id, Fingerprint: fingerprint}).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&models.AdBanner{}).Where("id = ?", id).UpdateColumn("impressions", gorm.Expr("impressions + ?", 1)).Error; err != nil {
+			return err
+		}
+		var updated models.AdBanner
+		if err := tx.First(&updated, "id = ?", id).Error; err != nil {
+			return err
+		}
+		if updated.Impressions >= updated.TargetImpressions {
+			return tx.Model(&models.AdBanner{}).Where("id = ?", id).Update("status", models.AdBannerStatusFinished).Error
+		}
+		return nil
+	}); err != nil {
 		h.logger.Error("RecordImpression: ошибка сохранения", zap.Error(err))
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Ошибка записи показа"})
+		return
 	}
 	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 // RecordClick godoc
-// @Summary Записать клик по баннеру
+// @Summary Записать клик по баннеру (POST)
 // @Tags Реклама
 // @Param id path string true "ID баннера"
 // @Success 200
 // @Router /ads/{id}/click [post]
 func (h *AdBannerHandler) RecordClick(c *gin.Context) {
+	if err := h.recordClick(c); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Неверный ID"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
+}
+
+// ClickRedirect godoc
+// @Summary Редирект по клику (GET) — записывает клик и перенаправляет на redirect
+// @Tags Реклама
+// @Param id path string true "ID баннера"
+// @Param redirect query string true "URL для редиректа (http/https)"
+// @Success 302
+// @Router /ads/{id}/click [get]
+func (h *AdBannerHandler) ClickRedirect(c *gin.Context) {
+	redirectURL := c.Query("redirect")
+	if redirectURL == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Не указан параметр redirect"})
+		return
+	}
+	parsed, err := url.Parse(redirectURL)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Недопустимый URL для редиректа"})
+		return
+	}
+	if err := h.recordClick(c); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Ошибка перехода по ссылке"})
+		return
+	}
+	c.Redirect(http.StatusFound, redirectURL)
+}
+
+func (h *AdBannerHandler) recordClick(c *gin.Context) error {
 	idStr := c.Param("id")
 	id, err := uuid.Parse(idStr)
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Неверный ID"})
-		return
+		return err
 	}
 
 	var banner models.AdBanner
 	if err := database.DB.First(&banner, "id = ?", id).Error; err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Баннер не найден"})
-		return
+		return err
 	}
-	banner.Clicks++
-	if err := database.DB.Save(&banner).Error; err != nil {
+	if err := database.DB.Model(&banner).UpdateColumn("clicks", gorm.Expr("clicks + ?", 1)).Error; err != nil {
 		h.logger.Error("RecordClick: ошибка сохранения", zap.Error(err))
+		return err
 	}
-	c.JSON(http.StatusOK, gin.H{"ok": true})
+	return nil
 }
 
 // CreateBannerRequest — запрос на создание баннера

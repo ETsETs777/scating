@@ -52,7 +52,7 @@ export const TicketsPage = () => {
 
   if (isLoading) {
     return (
-      <div className='container mx-auto px-4 py-8'>
+      <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
         <div className='mb-6'>
           <h1 className='text-3xl font-bold mb-2'>{t("tickets.title")}</h1>
           <p className='text-muted-foreground'>{t("profile.loading")}</p>
@@ -62,11 +62,11 @@ export const TicketsPage = () => {
   }
 
   return (
-    <div className='container mx-auto px-4 py-8'>
+    <div className='container mx-auto px-3 sm:px-4 py-6 sm:py-8'>
       <div className='mb-6 flex items-center gap-3'>
         <Ticket className='h-8 w-8 text-primary' />
         <div>
-          <h1 className='text-3xl font-bold'>{t("tickets.title")}</h1>
+          <h1 className='text-2xl sm:text-3xl font-bold'>{t("tickets.title")}</h1>
           <p className='text-muted-foreground'>{t("tickets.description")}</p>
         </div>
       </div>

@@ -15,7 +15,7 @@ function AdminPage() {
     <div className='flex min-h-screen bg-background text-foreground'>
       <AdminSidebar activeTab={activeTab} setActiveTab={setActiveTab} />
 
-      <main className='flex-grow p-8 overflow-y-auto'>
+      <main className='flex-grow p-4 pt-20 sm:p-6 lg:p-8 overflow-y-auto'>
         <Breadcrumbs items={[{ label: "Афиша", href: "/" }, { label: "Админ-панель" }]} className="mb-6" />
         {activeTab === "users" && <UsersTab />}
         {activeTab === "events" && <EventsTab />}

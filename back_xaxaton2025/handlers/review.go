@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"bekend/database"
+	"bekend/utils"
 	"bekend/dto"
 	"bekend/models"
 	"bekend/utils"
@@ -89,11 +90,13 @@ func (h *ReviewHandler) CreateReview(c *gin.Context) {
 		return
 	}
 
+	comment := utils.SanitizeUserContent(req.Comment)
+
 	review := models.EventReview{
 		EventID: uuid.MustParse(eventID),
 		UserID:  userID.(uuid.UUID),
 		Rating:  req.Rating,
-		Comment: req.Comment,
+		Comment: comment,
 	}
 
 	if err := database.DB.Create(&review).Error; err != nil {
@@ -257,7 +260,7 @@ func (h *ReviewHandler) UpdateReview(c *gin.Context) {
 	}
 
 	review.Rating = req.Rating
-	review.Comment = req.Comment
+	review.Comment = utils.SanitizeUserContent(req.Comment)
 
 	if err := database.DB.Save(&review).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Ошибка при обновлении отзыва"})

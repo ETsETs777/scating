@@ -22,7 +22,7 @@ export const Footer = () => {
 
   return (
     <footer className='mt-auto border-t bg-muted/50'>
-      <div className='container mx-auto px-4 py-12'>
+      <div className='container mx-auto px-3 sm:px-4 py-8 sm:py-12'>
         <div className='grid gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'>
           <div className='space-y-4'>
             <Link to='/' className='flex items-center gap-2'>

@@ -1,0 +1,165 @@
+================================================================================
+ТЕХНИЧЕСКОЕ ЗАДАНИЕ: МОДУЛЬ СООБЩЕНИЙ (MESSAGES)
+Полная реализация на 100%
+================================================================================
+
+1. ЦЕЛЬ
+--------------------------------------------------------------------------------
+Обеспечить возможность обмена личными сообщениями между пользователями и
+организаторами мероприятий. Пользователь должен иметь возможность написать
+организатору события со страницы события, а также вести переписку в разделе
+«Сообщения».
+
+
+2. ТЕКУЩЕЕ СОСТОЯНИЕ
+--------------------------------------------------------------------------------
+
+2.1. Бэкенд (реализовано):
+  - GET  /api/messages           — список диалогов (conversations)
+  - GET  /api/messages/:userId   — переписка с пользователем
+  - POST /api/messages           — отправить сообщение (receiverId, content)
+  - GET  /api/user/:id           — публичный профиль пользователя (для отображения имени/аватара)
+
+2.2. Фронтенд (частично реализовано):
+  - Страница /messages (MessagesPage) — список диалогов, чат, отправка
+  - Кнопка «Написать» на EventDetailsPage — переход на /messages?userId=organizerId
+  - Условие показа: event.organizerId && eventData?.data?.organizer && !event.isOrganizer && isAuth
+
+2.3. Возможные проблемы:
+  - organizerId может не маппиться (organizer?.id vs organizer?.uid)
+  - Блок «Организатор» может не отображаться, если API возвращает пустой organizer
+  - Для неавторизованных — кнопка скрыта, но нет подсказки «Войдите, чтобы написать»
+
+
+3. ТРЕБОВАНИЯ К РЕАЛИЗАЦИИ (100%)
+--------------------------------------------------------------------------------
+
+3.1. Страница события (EventDetailsPage)
+
+  [ОБЯЗАТЕЛЬНО]
+  - Блок «Организатор» ВСЕГДА отображать, если у события есть organizerId.
+  - Источник organizerId: eventData?.data?.organizer?.id ИЛИ event.organizerId.
+  - Имя организатора: organizer.fullName || organizer.name || "Организатор".
+  - Ссылка на профиль: /profile/:organizerId.
+
+  [ОБЯЗАТЕЛЬНО] Кнопка «Написать организатору»:
+  - Показывать: если isAuth && organizerId && !isOrganizer.
+  - Действие: navigate(`/messages?userId=${organizerId}`).
+  - Иконка: MessageCircle.
+  - Текст: «Написать» или «Написать организатору».
+
+  [ОБЯЗАТЕЛЬНО] Для неавторизованных:
+  - Показывать кнопку/ссылку «Войти, чтобы написать» → /sign-in?redirect=/events/:id
+  - Либо тусклую кнопку с tooltip «Войдите, чтобы написать организатору».
+
+  [ОПЦИОНАЛЬНО] Быстрое сообщение (inline):
+  - Модальное окно с полем ввода и кнопкой «Отправить».
+  - При отправке: POST /api/messages, затем закрыть модалку и показать toast «Сообщение отправлено».
+  - Редирект на /messages?userId=... опционально.
+
+
+3.2. Страница сообщений (MessagesPage)
+
+  [ОБЯЗАТЕЛЬНО]
+  - При открытии с ?userId=... — автоматически выбрать этот диалог.
+  - Если диалога нет — показать пустой чат с именем пользователя (запросить GET /api/user/:id).
+  - Поле ввода сообщения: textarea или input, placeholder «Введите сообщение...».
+  - Кнопка «Отправить»: disabled при пустом тексте или isPending.
+  - Отправка по Enter (без Shift).
+  - Список сообщений: скролл к последнему при новых сообщениях.
+  - Автообновление: refetchInterval 5000 при выбранном диалоге.
+
+  [ОБЯЗАТЕЛЬНО] Обработка ошибок:
+  - 401: редирект на /sign-in.
+  - 404 (пользователь не найден): toast «Пользователь не найден».
+  - Сетевые ошибки: toast из axios interceptor.
+
+  [ОПЦИОНАЛЬНО]
+  - Индикатор «печатает» (если будет WebSocket).
+  - Прочитано/не прочитано (бэкенд уже поддерживает read_at).
+
+
+3.3. Маппинг данных
+
+  [ОБЯЗАТЕЛЬНО] mapEventResponseToEvent:
+  - organizerId: response.organizer?.id ?? response.organizer?.uid ?? undefined
+  - Убедиться, что бэкенд EventDetailResponse.Organizer всегда содержит id.
+
+  [ОБЯЗАТЕЛЬНО] getConversations / getMessages:
+  - Conversation: userId, fullName, avatarURL, lastMessage, lastAt, unreadCount.
+  - Message: id, senderId, receiverId, content, readAt, createdAt, isMine.
+  - sendMessage: { receiverId, content }.
+
+  [ОБЯЗАТЕЛЬНО] getUserById для нового диалога:
+  - API возвращает: uid, fullName, mail, image.
+  - Фронт использует: fullName, image (как avatarURL).
+
+
+3.4. Навигация и ссылки
+
+  [ОБЯЗАТЕЛЬНО]
+  - Ссылка «Сообщения» в хедере/меню (только для isAuth).
+  - Breadcrumbs: Афиша > Сообщения.
+  - При переходе с события: /messages?userId=... — диалог уже выбран.
+
+
+3.5. Бэкенд (проверка)
+
+  [ОБЯЗАТЕЛЬНО]
+  - GetEvent: Preload("Organizer") — организатор всегда в ответе.
+  - Organizer в EventDetailResponse: id, fullName, email (id обязателен).
+  - POST /api/messages: receiverId (UUID), content (строка, max 2000).
+  - GET /api/messages/:userId: возвращает массив сообщений, помечает входящие прочитанными.
+
+
+4. ЧЕКЛИСТ РЕАЛИЗАЦИИ
+--------------------------------------------------------------------------------
+
+  [x] 1. EventDetailsPage: organizerId из organizer.id И organizer.uid (fallback)
+  [x] 2. EventDetailsPage: блок «Организатор» показывать даже если organizer пустой (по organizerId из event)
+  [x] 3. EventDetailsPage: для !isAuth — кнопка «Войти, чтобы написать» с редиректом
+  [x] 4. MessagesPage: корректная работа с userId из query (useSearchParams)
+  [x] 5. MessagesPage: useGetUserByIdQuery при selectedUserId без conversation (новый диалог)
+  [x] 6. MessagesPage: маппинг image -> avatarURL для отображения аватара
+  [x] 7. sendMessage: params { receiverId, content } — соответствие API
+  [x] 8. Роутер: /messages защищён PrivateRoute (только для isAuth)
+  [x] 9. Ссылка «Сообщения» в MainLayout/MobileMenu при isAuth
+  [x] 10. Тест: зайти на событие → «Написать» → /messages?userId=... → отправить сообщение
+
+  РЕАЛИЗОВАНО (обновление):
+  [x] mapEventResponse: organizerId из organizer.id и organizer.uid (fallback)
+  [x] EventDetailsPage: блок «Организатор» всегда при organizerId
+  [x] EventDetailsPage: для !isAuth — кнопка «Войти, чтобы написать» с ?redirect=
+  [x] SignInPage: редирект после входа по searchParams.redirect
+  [x] Backend GetEvent: Organizer.ID заменён на event.OrganizerID (надёжнее)
+
+
+5. ФАЙЛЫ ДЛЯ ИЗМЕНЕНИЯ
+--------------------------------------------------------------------------------
+
+  Frontend:
+  - frontend-MyAfisha/src/modules/events/EventDetailsPage.tsx
+  - frontend-MyAfisha/src/modules/events/lib/mapEventResponse.ts
+  - frontend-MyAfisha/src/modules/messages/ui/MessagesPage.tsx
+  - frontend-MyAfisha/src/modules/messages/api/requests/sendMessage.ts (проверить receiverId)
+  - frontend-MyAfisha/src/app/MainLayout.tsx (ссылка Сообщения)
+  - frontend-MyAfisha/src/app/MobileMenu.tsx (ссылка Сообщения)
+
+  Backend (при необходимости):
+  - back_xaxaton2025/handlers/event.go (GetEvent — проверить Organizer)
+  - back_xaxaton2025/dto/event.go (UserInfo.id)
+
+
+6. КРИТЕРИИ ПРИЁМКИ
+--------------------------------------------------------------------------------
+
+  - Пользователь видит блок «Организатор» на странице события.
+  - Авторизованный пользователь видит кнопку «Написать» и может перейти в чат.
+  - Неавторизованный видит подсказку «Войти, чтобы написать».
+  - В /messages при ?userId=... открывается чат с этим пользователем.
+  - Сообщения отправляются и отображаются.
+  - Нет ошибок 401/404 при корректном использовании.
+
+================================================================================
+Конец ТЗ
+================================================================================

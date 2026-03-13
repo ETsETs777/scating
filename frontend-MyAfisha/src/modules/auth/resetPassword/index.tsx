@@ -103,7 +103,7 @@ export const ResetPasswordPage = () => {
 
   if (!token) {
     return (
-      <Card className='m-auto w-full max-w-sm'>
+      <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
         <CardContent className='pt-6'>
           <p className='text-center text-sm text-muted-foreground'>
             Отсутствует токен для сброса пароля. Пожалуйста, запросите новую ссылку.
@@ -117,9 +117,12 @@ export const ResetPasswordPage = () => {
   }
 
   return (
-    <Card className='m-auto w-full max-w-sm'>
-      <CardHeader>
-        <CardTitle className='text-xl'>Сброс пароля</CardTitle>
+    <Card className='relative z-10 w-full max-w-sm border-2 border-border/80 bg-card/95 shadow-xl backdrop-blur-sm dark:bg-card'>
+      <CardHeader className='space-y-1'>
+        <div className='mb-2 flex items-center justify-center'>
+          <img src='/favicon.svg' alt='MyAfisha' className='h-12 w-12' />
+        </div>
+        <CardTitle className='text-center text-xl'>Сброс пароля</CardTitle>
         <CardDescription>Введите новый пароль для вашей учетной записи</CardDescription>
       </CardHeader>
       <CardContent>

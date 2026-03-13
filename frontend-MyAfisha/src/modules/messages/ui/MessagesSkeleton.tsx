@@ -3,12 +3,12 @@ import { cn } from "@shared/lib/utils";
 const skeletonClass = "rounded bg-muted animate-pulse";
 
 export const MessagesSkeleton = () => (
-  <div className="container mx-auto px-4 py-6">
+  <div className="container mx-auto px-3 sm:px-4 py-6 sm:py-8">
     <div className={cn("mb-2 h-4 w-24", skeletonClass)} />
     <div className={cn("mb-6 h-8 w-40", skeletonClass)} />
 
     <div className="flex gap-4 rounded-xl border bg-card">
-      <div className="w-72 flex-shrink-0 border-r p-2">
+      <div className="w-72 flex-shrink-0 border-r p-3">
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3 rounded-lg p-3">

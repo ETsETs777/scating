@@ -32,8 +32,7 @@ import { useGetProfileQuery } from "../api/hooks/useGetProfileQuery";
 import { getAvatarUrl } from "../types";
 import { EditProfileDialog } from "./_components/EditProfileDialog";
 import { ProfileSkeleton } from "./ProfileSkeleton";
-import { useUploadImageMutation } from "@shared/api/hooks/useUploadImageMutation";
-import { useUpdateProfileMutation } from "../api/hooks/useUpdateProfileMutation";
+import { useUpdateProfileWithAvatarMutation } from "../api/hooks/useUpdateProfileMutation";
 import { getImageUrl } from "@shared/lib/imageUrl";
 import { useGetEventsQuery } from "@modules/events/api/hooks/useGetEventsQuery";
 import { getMyAds } from "@modules/ads/api/requests/getAds";
@@ -50,8 +49,7 @@ export const ProfilePage = () => {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadImageMutation = useUploadImageMutation();
-  const updateProfileMutation = useUpdateProfileMutation();
+  const updateProfileWithAvatarMutation = useUpdateProfileWithAvatarMutation();
   const { data, isPending, refetch } = useGetProfileQuery({});
   const userData = data?.data;
   const userRole = userData?.role?.toLowerCase();
@@ -136,12 +134,11 @@ export const ProfilePage = () => {
   const handleAvatarUpload = async (file: File) => {
     try {
       setIsUploadingAvatar(true);
-      const uploadResult = await uploadImageMutation.mutateAsync({
-        params: { file }
-      });
-
-      await updateProfileMutation.mutateAsync({
-        params: { imageURL: uploadResult.data.url }
+      await updateProfileWithAvatarMutation.mutateAsync({
+        params: {
+          file,
+          fullName: fullName || userData?.fullName
+        }
       });
 
       toast({
@@ -150,11 +147,22 @@ export const ProfilePage = () => {
       });
       await refetch();
     } catch (error: any) {
-      const errorMessage = error?.response?.data?.message || t("toast.avatarError");
+      const backendError = error?.response?.data?.error || error?.response?.data?.message;
+      const errorMessage = backendError || t("toast.avatarError");
+      const avatarRequirements = "Формат: JPEG, PNG, GIF, WebP. Размер: до 5 МБ";
+      console.error("[Avatar upload error]", {
+        message: errorMessage,
+        requirements: avatarRequirements,
+        fileSize: file?.size,
+        fileType: file?.type,
+        fileName: file?.name,
+        status: error?.response?.status,
+        response: error?.response?.data
+      });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: t("common.error"),
-        description: errorMessage
+        description: errorMessage.includes("формат") || errorMessage.includes("размер") ? errorMessage : `${errorMessage}. ${avatarRequirements}`
       });
     } finally {
       setIsUploadingAvatar(false);
@@ -165,20 +173,27 @@ export const ProfilePage = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const AVATAR_FORMAT = "JPEG, PNG, GIF, WebP";
+    const AVATAR_MAX_MB = 5;
+
     if (!file.type.startsWith("image/")) {
+      const msg = `${t("toast.selectImage")}. Предпочтительный формат: ${AVATAR_FORMAT}. Макс. размер: ${AVATAR_MAX_MB} МБ`;
+      console.error("[Avatar validation]", { error: "Invalid file type", fileType: file.type, requirements: { format: AVATAR_FORMAT, maxSizeMB: AVATAR_MAX_MB } });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: t("common.error"),
-        description: t("toast.selectImage")
+        description: msg
       });
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > AVATAR_MAX_MB * 1024 * 1024) {
+      const msg = `${t("toast.fileTooBig")} (${AVATAR_MAX_MB} МБ). Формат: ${AVATAR_FORMAT}`;
+      console.error("[Avatar validation]", { error: "File too large", fileSize: file.size, maxSizeBytes: AVATAR_MAX_MB * 1024 * 1024, format: AVATAR_FORMAT });
       toast({
         className: "bg-red-800 text-white hover:bg-red-700",
         title: t("common.error"),
-        description: t("toast.fileTooBig")
+        description: msg
       });
       return;
     }
@@ -202,13 +217,14 @@ export const ProfilePage = () => {
   return (
     <div className='min-h-screen'>
       <div className='bg-gradient-to-b from-primary/10 via-background to-background pb-8 pt-6'>
-        <div className='container mx-auto px-4'>
+        <div className='container mx-auto px-3 sm:px-4'>
           <Breadcrumbs items={[{ label: "Афиша", href: "/" }, { label: t("profile.title") }]} className="mb-2" />
           <p className='mb-1 text-sm font-medium uppercase tracking-wider text-primary'>{t("profile.title")}</p>
           <div className='flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between'>
             <div className='flex items-center gap-4'>
               <div
                 onClick={handleAvatarClick}
+                title={t("toast.avatarHint", "Формат: JPEG, PNG, GIF, WebP. Макс. 5 МБ")}
                 className={cn(
                   "group relative h-20 w-20 flex-shrink-0 cursor-pointer overflow-hidden rounded-2xl ring-2 ring-primary/20 transition-all hover:ring-primary/50",
                   isUploadingAvatar && "opacity-50"
@@ -422,7 +438,7 @@ export const ProfilePage = () => {
         </div>
       </div>
 
-      <div className='container mx-auto px-4 -mt-4'>
+      <div className='container mx-auto px-3 sm:px-4 -mt-4'>
       <div className='mx-auto max-w-2xl'>
         <Card>
           <CardHeader>

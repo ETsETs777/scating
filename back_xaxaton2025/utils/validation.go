@@ -21,6 +21,22 @@ func ValidateFullName(fullName string) bool {
 	return russianRegex.MatchString(fullName)
 }
 
+// ValidateFullNameFlexible допускает кириллицу и латиницу (для обновления профиля, OAuth)
+func ValidateFullNameFlexible(fullName string) bool {
+	if fullName == "" {
+		return false
+	}
+	for _, r := range fullName {
+		if r == ' ' || r == '-' {
+			continue
+		}
+		if !unicode.IsLetter(r) {
+			return false
+		}
+	}
+	return true
+}
+
 func ValidatePassword(password string) bool {
 	if len(password) < 8 {
 		return false

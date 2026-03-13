@@ -43,7 +43,6 @@ api.interceptors.response.use(
     if (error?.response?.status === 401 && !originalRequest?._retry) {
       if (originalRequest?.url?.includes("/auth/refresh")) {
         authStore.clear();
-        sessionExpiredStore.setExpired();
         return Promise.reject(error);
       }
 
@@ -83,7 +82,9 @@ api.interceptors.response.use(
     const errorMessage = data?.error || data?.message;
     const url = (originalRequest?.url ?? error?.config?.url ?? "") as string;
 
-    // Не показывать toast для опциональных эндпоинтов при 404 — backend может не отвечать или не иметь маршрутов
+    const skipToast401 =
+      status === 401 &&
+      (url.includes("auth/refresh") || url.includes("/api/auth/refresh"));
     const skipToast404 =
       status === 404 &&
       (url === "ads" ||
@@ -94,7 +95,7 @@ api.interceptors.response.use(
         url.includes("/api/advertiser/request/status") ||
         url.includes("/api/auth/refresh"));
 
-    if (skipToast404) {
+    if (skipToast401 || skipToast404) {
       return Promise.reject(error);
     }
 

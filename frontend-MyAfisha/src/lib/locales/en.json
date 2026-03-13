@@ -291,6 +291,7 @@
     "selectPlan": "Select plan",
     "pricePer1000": "per 1000 impressions",
     "adLabel": "Ad",
+    "clickToOpen": "Go to link",
     "paused": "Paused"
   },
   "advertiserRequest": {
@@ -347,6 +348,10 @@
       "empty": "No pending requests",
       "approve": "Approve",
       "reject": "Reject",
+      "message": "Message",
+      "messageHint": "Write to user to clarify questions",
+      "messageToUser": "Message user",
+      "messageSent": "The user will receive your message",
       "reasonPlaceholder": "Rejection reason...",
       "user": "User",
       "comment": "Comment",
@@ -377,7 +382,9 @@
       "approvedToast": "Banner approved",
       "rejectedToast": "Banner rejected",
       "approveError": "Failed to approve",
-      "rejectError": "Failed to reject"
+      "rejectError": "Failed to reject",
+      "approvedTooltip": "Approved by moderator, awaiting payment",
+      "activeTooltip": "Paid, displayed in feed"
     },
     "events": {
       "title": "Event management",
@@ -469,6 +476,7 @@
     "avatarUpdated": "Avatar updated",
     "avatarUpdatedDesc": "Profile image uploaded successfully",
     "avatarError": "Failed to upload avatar",
+    "avatarHint": "Format: JPEG, PNG, GIF, WebP. Max 5 MB",
     "selectImage": "Select an image file",
     "fileTooBig": "File size must not exceed 5 MB",
     "linkCopied": "Link copied",

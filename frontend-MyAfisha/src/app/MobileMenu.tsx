@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@modules/auth/context/AuthContext";
 import { PATHS } from "@shared/constants";
+import { useGetConversationsQuery } from "@modules/messages/api/hooks/useGetConversationsQuery";
 import { LanguageSwitcher } from "@shared/ui/language-switcher";
 import { Button } from "@shared/ui/button";
 import { Input } from "@shared/ui/input";
@@ -32,6 +33,12 @@ export const MobileMenu = () => {
   
   const userRole = profileData?.data?.role?.toLowerCase();
   const isAdmin = isAuth && (userRole === "admin" || userRole === "администратор");
+
+  const { data: convData } = useGetConversationsQuery({
+    options: { enabled: isAuth }
+  });
+  const totalUnread =
+    (convData?.data ?? []).reduce((sum: number, c: { unreadCount?: number }) => sum + (c.unreadCount ?? 0), 0) || 0;
 
   useEffect(() => {
     const urlSearch = searchParams.get("search") || "";
@@ -68,6 +75,17 @@ export const MobileMenu = () => {
     setIsOpen(false);
   };
 
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
   return (
     <>
       <Button onClick={toggleMenu} variant='ghost' size='icon' className='sm:hidden'>
@@ -76,13 +94,14 @@ export const MobileMenu = () => {
       {isOpen && (
         <>
           <div
-            className='fixed inset-0 z-40 bg-black/50 sm:hidden'
+            className='fixed inset-0 z-40 bg-black/50 sm:hidden animate-in fade-in duration-200'
             onClick={closeMenu}
             aria-hidden='true'
           />
           <div
             className={cn(
-              "fixed right-0 top-0 z-50 h-full w-64 border-l bg-background p-4 shadow-lg transition-transform sm:hidden",
+              "fixed right-0 top-0 z-50 h-full w-[min(280px,85vw)] max-w-[280px] border-l border-border p-4 shadow-2xl transition-transform duration-300 ease-out sm:hidden animate-in slide-in-from-right",
+              "bg-card dark:bg-zinc-950",
               isOpen ? "translate-x-0" : "translate-x-full"
             )}
           >
@@ -121,10 +140,15 @@ export const MobileMenu = () => {
                       {t("nav.myEvents")}
                     </Link>
                   </Button>
-                  <Button asChild variant='ghost' className='w-full justify-start gap-2' onClick={closeMenu}>
-                    <Link to={PATHS.MESSAGES}>
+                  <Button asChild variant='ghost' className='w-full justify-start gap-2 relative' onClick={closeMenu}>
+                    <Link to={PATHS.MESSAGES} className='flex items-center gap-2'>
                       <MessageCircle className='h-4 w-4' />
                       {t("nav.messages")}
+                      {totalUnread > 0 && (
+                        <span className='rounded-full bg-destructive px-1.5 py-0.5 text-xs font-medium text-destructive-foreground'>
+                          {totalUnread > 99 ? "99+" : totalUnread}
+                        </span>
+                      )}
                     </Link>
                   </Button>
                   {isAdmin && (

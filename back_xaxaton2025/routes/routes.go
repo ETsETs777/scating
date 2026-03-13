@@ -89,6 +89,7 @@ func SetupRoutes() *gin.Engine {
 	corsConfig.AllowHeaders = []string{"Origin", "Content-Type", "Accept", "Authorization"}
 	corsConfig.AllowMethods = []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"}
 	r.Use(cors.New(corsConfig))
+	r.Use(middleware.SecurityHeaders())
 
 	authHandler := handlers.NewAuthHandler()
 	userHandler := handlers.NewUserHandler()
@@ -167,8 +168,9 @@ func SetupRoutes() *gin.Engine {
 			ads.GET("/my", middleware.AuthMiddleware(), adBannerHandler.GetMyBanners)
 			ads.POST("", middleware.AuthMiddleware(), middleware.RateLimitMiddleware("20-H"), adBannerHandler.CreateBanner)
 			ads.POST("/:id/submit", middleware.AuthMiddleware(), adBannerHandler.SubmitBannerForReview)
-			ads.POST("/:id/impression", adBannerHandler.RecordImpression)
-			ads.POST("/:id/click", adBannerHandler.RecordClick)
+			ads.POST("/:id/impression", middleware.RateLimitMiddleware("100-H"), adBannerHandler.RecordImpression)
+			ads.POST("/:id/click", middleware.RateLimitMiddleware("50-H"), adBannerHandler.RecordClick)
+			ads.GET("/:id/click", middleware.RateLimitMiddleware("50-H"), adBannerHandler.ClickRedirect)
 		}
 
 		user := api.Group("/user")

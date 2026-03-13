@@ -7,11 +7,12 @@ export const getImageUrl = (imageUrl?: string | null): string => {
     return imageUrl;
   }
 
+  // В dev: /api и /uploads проксируются на localhost:8081. Относительный /uploads/* работает.
   const baseURL = import.meta.env.VITE_BASE_API_URL || import.meta.env.BASE_API_URL || "http://localhost:8081/api";
-  
+  const backendBase = import.meta.env.VITE_BACKEND_URL ?? baseURL.replace(/\/api\/?$/, "");
+
   if (imageUrl.startsWith("/")) {
-    const baseWithoutApi = baseURL.replace(/\/api\/?$/, "");
-    return `${baseWithoutApi}${imageUrl}`;
+    return backendBase ? `${backendBase}${imageUrl}` : imageUrl;
   }
 
   return imageUrl;
